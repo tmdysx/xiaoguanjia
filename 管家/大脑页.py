@@ -314,10 +314,24 @@ async def 撤销版本(资料: 版本资料):
 
 @路由.post("/restart")
 async def 重启():
-    """重启管家：先起一个"等 2 秒再启动"的小进程，然后自己退出。"""
-    bat = 根目录 / "启动管家.bat"
-    subprocess.Popen(["cmd", "/c", f'timeout /t 2 /nobreak >nul & start "" "{bat}"'],
-                     cwd=str(根目录), creationflags=_无窗口 | getattr(subprocess, "DETACHED_PROCESS", 0))
+    """重启管家：先起一个小进程，它等现在这个管家完全退出（单实例锁放开）后再启动新的，然后自己退出。"""
+    py = 根目录 / ".venv" / "Scripts" / "pythonw.exe"
+    if not py.exists():
+        py = Path(sys.executable)
+    等了再起 = ("import sys, time, ctypes, subprocess\n"
+            "k = ctypes.windll.kernel32\n"
+            "h = k.OpenProcess(0x00100000, False, int(sys.argv[1]))\n"  # SYNCHRONIZE
+            "if h: k.WaitForSingleObject(h, 20000)\n"
+            "time.sleep(1.5)\n"
+            "subprocess.Popen([sys.argv[2], 'desktop.py'], cwd=sys.argv[3])\n")
+    标志 = (_无窗口 | getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+          | getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0))
+    参数 = [str(py), "-c", 等了再起, str(os.getpid()), str(py), str(根目录)]
+    try:
+        subprocess.Popen(参数, cwd=str(根目录), creationflags=标志, close_fds=True)
+    except OSError:  # 不允许脱离作业对象时，去掉这个标志再试
+        subprocess.Popen(参数, cwd=str(根目录), creationflags=标志 & ~getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0),
+                         close_fds=True)
     threading.Timer(0.6, lambda: os._exit(0)).start()
     return {"好": True}
 
