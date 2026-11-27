@@ -11,7 +11,7 @@ if errorlevel 1 (
     exit /b 1
 )
 rem Close only the butler (desktop.py / run.py), never other Python programs
-powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '(\\\.venv\\Scripts|\\Python312)\\pythonw?\.exe\x22?\s+(desktop|run)\.py' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '(\.venv\\Scripts|\\Python312)\\pythonw?\.exe\x22?\s+(desktop|run)\.py' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
 git checkout last-good -- .
 git commit -q -am "restore: back to last-good" >nul 2>nul
 echo  Done. Starting the butler...
