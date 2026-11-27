@@ -852,7 +852,7 @@ async function 刷新状态() {
   }
 }
 
-/* ---------- 模块切换（对话 / 工作 / 人格 / 记忆 / 作品） ---------- */
+/* ---------- 模块切换（对话 / 工作 / 人格 / 大脑 / 记忆 / 作品） ---------- */
 const 模块们 = {};  // 其他模块的 js 在这里登记 { 进入() }
 let 当前模块 = "对话";
 function 切模块(名) {
@@ -867,7 +867,7 @@ function 切模块(名) {
 }
 document.querySelectorAll(".模块钮").forEach((b) => { b.onclick = () => 切模块(b.dataset.模块); });
 document.addEventListener("keydown", (e) => {
-  const 序 = ["对话", "工作", "人格", "记忆", "作品"][Number(e.key) - 1];
+  const 序 = ["对话", "工作", "人格", "大脑", "记忆", "作品"][Number(e.key) - 1];
   if (e.ctrlKey && 序) { e.preventDefault(); 切模块(序); }
 });
 window.addEventListener("load", () => 切模块(存.取("模块") || "对话"));

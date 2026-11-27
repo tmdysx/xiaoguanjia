@@ -83,6 +83,7 @@ def _最新修改时间() -> float:
     return max((f.stat().st_mtime for f in 文件们), default=0) + len(文件们)
 
 
+# 【积木箱:加载】
 def 加载全部(强制: bool = False):
     """扫描 工具/ 文件夹。文件有变化才重新加载，所以每句话调用一次也很便宜。"""
     global _上次修改
@@ -113,6 +114,7 @@ def 加载全部(强制: bool = False):
                 continue
             _登记表[块.名字] = 块
     print(f"[积木箱] 已加载 {len(_登记表)} 块积木：{'、'.join(_登记表)}")
+# 【/积木箱:加载】
 
 
 def 有效等级(块: 积木, 设置: dict) -> str:
@@ -177,6 +179,7 @@ def 清单(设置: dict) -> dict:
 }
 
 
+# 【积木箱:参数容错】
 def _对齐参数名(块: 积木, 参数: dict) -> dict:
     已知 = set(块.参数)
     结果 = {}
@@ -193,6 +196,7 @@ def _对齐参数名(块: 积木, 参数: dict) -> dict:
     if len(缺) == 1 and len(多) == 1:
         结果[缺[0]] = 结果.pop(多[0])
     return 结果
+# 【/积木箱:参数容错】
 
 
 def _整理参数(块: 积木, 参数: Any) -> dict:
@@ -214,6 +218,7 @@ def _整理参数(块: 积木, 参数: Any) -> dict:
     return 参数
 
 
+# 【积木箱:执行】
 async def 执行(块: 积木, 参数: Any, 环境: 上下文) -> tuple[bool, str]:
     """执行积木，返回 (是否成功, 给模型看的结果文字)。"""
     参数 = _整理参数(块, 参数)
@@ -235,3 +240,4 @@ async def 执行(块: 积木, 参数: Any, 环境: 上下文) -> tuple[bool, str
     if isinstance(结果, str):
         return True, 结果
     return True, json.dumps(结果, ensure_ascii=False)
+# 【/积木箱:执行】

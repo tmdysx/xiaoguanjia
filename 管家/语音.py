@@ -65,6 +65,7 @@ def 有声音(数据: np.ndarray) -> bool:
     return len(数据) > 采样率 * 0.3 and float(np.sqrt(np.mean(数据 ** 2))) > 0.003
 
 
+# 【语音:转文字】
 async def 转文字(数据: np.ndarray) -> str:
     """整段音频 → 文字。"""
     if not 有声音(数据):
@@ -86,6 +87,7 @@ async def 转文字(数据: np.ndarray) -> str:
     for 段 in 结果:
         拼 += (" " if 拼 and 拼[-1].isascii() and 拼[-1].isalnum() and 段[:1].isascii() else "") + 段
     return 拼
+# 【/语音:转文字】
 
 
 def 存录音(数据: np.ndarray) -> str:

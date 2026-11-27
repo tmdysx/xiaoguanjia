@@ -17,8 +17,9 @@
     <button type="button" class="模块钮" data-模块="对话" title="对话（Ctrl+1）"><span class="符">◐</span>对话</button>
     <button type="button" class="模块钮" data-模块="工作" title="工作（Ctrl+2）"><span class="符">▤</span>工作</button>
     <button type="button" class="模块钮" data-模块="人格" title="人格（Ctrl+3）"><span class="符">☺</span>人格</button>
-    <button type="button" class="模块钮" data-模块="记忆" title="记忆（Ctrl+4）"><span class="符">✎</span>记忆</button>
-    <button type="button" class="模块钮" data-模块="作品" title="作品（Ctrl+5）"><span class="符">★</span>作品</button>
+    <button type="button" class="模块钮" data-模块="大脑" title="大脑：看每个人格怎么运转、调结构、看代码（Ctrl+4）"><span class="符">✣</span>大脑</button>
+    <button type="button" class="模块钮" data-模块="记忆" title="记忆（Ctrl+5）"><span class="符">✎</span>记忆</button>
+    <button type="button" class="模块钮" data-模块="作品" title="作品（Ctrl+6）"><span class="符">★</span>作品</button>
     <div class="模块栏底" title="">
       <span id="状态灯" class="灯"></span>
     </div>
@@ -127,8 +128,22 @@
     <main class="中栏" id="人格主区"></main>
   </div>
 
-  <!-- ④ 记忆 -->
-  <div class="模块 二栏" data-模块="记忆" hidden>
+  <!-- ④ 大脑：每个人格的结构图 + 代码 -->
+  <div class="模块 二栏" data-模块="大脑" hidden>
+    <aside class="左栏">
+      <div class="栏标题">大脑</div>
+      <div class="分组">人格（看结构）</div>
+      <div id="大脑人格" class="目录 短"></div>
+      <div id="大脑文件" class="目录"></div>
+      <nav class="底部导航">
+        <a class="导航" id="大脑历史钮" title="每次保存代码的版本，可以看改动、撤销">历史版本</a>
+        <a class="导航" id="大脑重启钮" title="改了 管家/ 里的代码后要重启才生效">重启管家</a>
+      </nav>
+    </aside>
+    <main class="中栏 脑主" id="大脑主区"></main>
+  </div>
+
+  <!-- ⑤ 记忆 -->  <div class="模块 二栏" data-模块="记忆" hidden>
     <aside class="左栏">
       <div class="栏标题">记忆</div>
       <div id="记忆分类" class="目录"></div>
@@ -136,7 +151,7 @@
     <main class="中栏" id="记忆主区"></main>
   </div>
 
-  <!-- ⑤ 作品 -->
+  <!-- ⑥ 作品 -->
   <div class="模块 二栏" data-模块="作品" hidden>
     <aside class="左栏">
       <div class="栏标题">作品</div>
@@ -154,5 +169,6 @@
 <script src="/ui/工作.js"></script>
 <script src="/ui/圆桌.js"></script>
 <script src="/ui/上下文.js"></script>
+<script src="/ui/大脑.js"></script>
 </body>
 </html>

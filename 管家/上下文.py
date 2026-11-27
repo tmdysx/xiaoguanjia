@@ -79,27 +79,30 @@ def _还原(m: dict, 带图: bool) -> list[dict]:
     return 结果
 
 
+# 【上下文:组装】
 def 组装(记忆, 对话id: int | None, 设置: dict, 系统段们: list[tuple[str, str, str]],
-       工具描述: list | None) -> tuple[list[dict], dict]:
+       工具描述: list | None, 要固定: bool = True, 要摘要: bool = True) -> tuple[list[dict], dict]:
     """按预算拼出发给模型的消息。返回 (消息, 明细)。系统段们 = [(名称, 类别, 文字), ...]"""
     上限 = int(设置["上下文"])
     预留 = int(设置.get("回答预留", 4096))
     系统文字 = "\n\n".join(t for _, _, t in 系统段们)
     工具token = 估(json.dumps(工具描述, ensure_ascii=False)) if 工具描述 else 0
-    摘要 = 记忆.对话摘要(对话id)
+    摘要 = 记忆.对话摘要(对话id) if 要摘要 else None
     摘要文字 = f"【前面对话的摘要（更早的原文已经压缩掉了）】\n{摘要['内容']}" if 摘要 else ""
     起点 = 摘要["截至消息id"] if 摘要 else 0
 
     全部 = 记忆.消息列表(对话id) if 对话id else []
-    # 📌 固定的话放进系统提示里（放在历史中间小模型容易"看漏"）；最近 4 条里的就不用重复了
+    # 【/上下文:组装】
+    # 【上下文:固定】 📌 固定的话放进系统提示里（放在历史中间小模型容易"看漏"）；最近 4 条里的就不用重复了
     最近id = {m["id"] for m in 全部[-4:]}
-    固定们 = [m for m in 全部 if m.get("固定") and not m.get("排除") and m["id"] not in 最近id]
+    固定们 = [m for m in 全部 if 要固定 and m.get("固定") and not m.get("排除") and m["id"] not in 最近id]
     if 固定们:
         固定文字 = "## 主人特别交代、要一直记住的话（📌）\n" + "\n".join(
             f"- {'主人' if m['角色'] == 'user' else '你'}说过：{m['内容'][:300]}" for m in 固定们)
         系统段们 = [*系统段们, (f"📌 固定的话（{len(固定们)} 条）", "记忆", 固定文字)]
         系统文字 = "\n\n".join(t for _, _, t in 系统段们)
     固定id = {m["id"] for m in 固定们}
+    # 【/上下文:固定】
     历史 = [m for m in 全部 if not m.get("排除") and m["id"] > 起点 and m["id"] not in 固定id]
     # 条数上限
     非固定 = 历史
@@ -113,6 +116,7 @@ def 组装(记忆, 对话id: int | None, 设置: dict, 系统段们: list[tuple[
     for 项 in 项们:
         项["token"] = sum(估消息(x) for x in 项["发"])
 
+    # 【上下文:预算】 装不下时：先省略旧的大段工具结果，再挤掉最旧的消息；人设和规则（系统提示）永远保留
     固定开销 = 估(系统文字) + 工具token + 估(摘要文字) + 10
     预算 = int((上限 - 预留) * 0.92) - 固定开销  # 留 8% 余量：估算总有误差，宁可少装一点也不能超
     合计 = lambda: sum(项["token"] for 项 in 项们)  # noqa: E731
@@ -135,6 +139,7 @@ def 组装(记忆, 对话id: int | None, 设置: dict, 系统段们: list[tuple[
         项们.pop(可挤)
         挤出数 += 1
 
+    # 【/上下文:预算】
     消息 = [{"role": "system", "content": 系统文字}]
     if 摘要文字:
         消息.append({"role": "system", "content": 摘要文字})
@@ -169,9 +174,10 @@ def 需要压缩(明细: dict, 设置: dict) -> bool:
     return 明细["比例"] >= 阈值 or 历史["挤出"] > 0 or 历史["超出条数"] > 0
 
 
+# 【上下文:压缩】
 async def 压缩(记忆, 对话id: int, 保留: int = 保留最近条数) -> dict | None:
     """把较早的对话（连同之前的摘要）写成一份新摘要。最近 保留 条不动。"""
-    摘要 = 记忆.对话摘要(对话id)
+    摘要 = 记忆.对话摘要(对话id) if 要摘要 else None
     起点 = 摘要["截至消息id"] if 摘要 else 0
     待 = [m for m in 记忆.消息列表(对话id) if m["id"] > 起点 and not m.get("排除")]
     if len(待) <= 保留:
@@ -198,3 +204,4 @@ async def 压缩(记忆, 对话id: int, 保留: int = 保留最近条数) -> dic
         return None
     记忆.加摘要(对话id, 要压[-1]["id"], 内容)
     return {"压缩条数": len(要压), "摘要": 内容}
+# 【/上下文:压缩】

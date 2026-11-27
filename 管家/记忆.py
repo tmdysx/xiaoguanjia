@@ -52,6 +52,25 @@ class 记忆库:
                 排序 INTEGER DEFAULT 100,
                 已删除 INTEGER DEFAULT 0
             );
+            CREATE TABLE IF NOT EXISTS 规则 (
+                键 TEXT PRIMARY KEY,
+                名字 TEXT,
+                内容 TEXT,
+                改过 INTEGER DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS 轨迹 (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                人格id INTEGER,
+                对话id INTEGER,
+                时间 REAL,
+                用时 REAL,
+                问题 TEXT,
+                步骤 TEXT,
+                催促 INTEGER DEFAULT 0,
+                上下文 INTEGER,
+                成功 INTEGER DEFAULT 1
+            );
+            CREATE INDEX IF NOT EXISTS 轨迹_人格 ON 轨迹(人格id, id);
             CREATE TABLE IF NOT EXISTS 摘要 (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 对话id INTEGER,
@@ -100,6 +119,7 @@ class 记忆库:
             "消息": [("工具", "TEXT DEFAULT '[]'"), ("思考", "TEXT DEFAULT ''"), ("人格id", "INTEGER"),
                    ("固定", "INTEGER DEFAULT 0"), ("排除", "INTEGER DEFAULT 0")],
             "记事": [("人格id", "INTEGER")],  # 空 = 所有人格共享
+            "人格": [("结构", "TEXT DEFAULT '{}'")],  # 人格的结构（规则开关、记忆来源、步数……），见 管家/结构.py
         }.items():
             已有列 = {行["name"] for 行 in self.db.execute(f"PRAGMA table_info({表})")}
             for 列, 定义 in 新列:
@@ -208,6 +228,31 @@ class 记忆库:
         if 排除 is not None:
             self._执行("UPDATE 消息 SET 排除=? WHERE id=?", (1 if 排除 else 0, 消息id))
 
+    # ---------- 规则库（所有人格共用的规则段落，可以在「大脑」里改） ----------
+    def 规则(self, 键: str) -> dict | None:
+        行 = self._执行("SELECT * FROM 规则 WHERE 键=?", (键,)).fetchone()
+        return dict(行) if 行 else None
+
+    def 设规则(self, 键: str, 名字: str, 内容: str, 改过: bool = True):
+        self._执行("INSERT INTO 规则 (键, 名字, 内容, 改过) VALUES (?, ?, ?, ?) "
+                  "ON CONFLICT(键) DO UPDATE SET 名字=excluded.名字, 内容=excluded.内容, 改过=excluded.改过",
+                  (键, 名字, 内容, 1 if 改过 else 0))
+
+    # ---------- 思考轨迹 ----------
+    def 加轨迹(self, 人格id, 对话id, 用时, 问题, 步骤, 催促, 上下文, 成功) -> int:
+        轨迹id = self._执行(
+            "INSERT INTO 轨迹 (人格id, 对话id, 时间, 用时, 问题, 步骤, 催促, 上下文, 成功) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (人格id, 对话id, time.time(), 用时, 问题[:300], json.dumps(步骤, ensure_ascii=False), 催促, 上下文,
+             1 if 成功 else 0)).lastrowid
+        # 每个人格只留最近 300 条
+        self._执行("DELETE FROM 轨迹 WHERE 人格id=? AND id NOT IN "
+                  "(SELECT id FROM 轨迹 WHERE 人格id=? ORDER BY id DESC LIMIT 300)", (人格id, 人格id))
+        return 轨迹id
+
+    def 轨迹列表(self, 人格id: int, 条数: int = 50) -> list[dict]:
+        return [{**dict(r), "步骤": json.loads(r["步骤"] or "[]")} for r in self._执行(
+            "SELECT * FROM 轨迹 WHERE 人格id=? ORDER BY id DESC LIMIT ?", (人格id, 条数)).fetchall()]
+
     # ---------- 对话摘要（上下文压缩） ----------
     def 对话摘要(self, 对话id: int | None) -> dict | None:
         if not 对话id:
@@ -265,6 +310,7 @@ class 记忆库:
     def _人格行(self, 行) -> dict:
         d = dict(行)
         d["积木"] = json.loads(d.get("积木") or '["*"]')
+        d["结构"] = json.loads(d.get("结构") or "{}")
         d["深度思考"] = bool(d.get("深度思考"))
         d["内置"] = bool(d.get("内置"))
         return d
@@ -293,8 +339,9 @@ class 记忆库:
 
     def 改人格(self, 人格id: int, **字段):
         字段 = {k: v for k, v in 字段.items() if k in _人格可改 and v is not None}
-        if "积木" in 字段:
-            字段["积木"] = json.dumps(字段["积木"], ensure_ascii=False)
+        for 键 in ("积木", "结构"):
+            if 键 in 字段:
+                字段[键] = json.dumps(字段[键], ensure_ascii=False)
         if 字段:
             设置 = ", ".join(f"{k}=?" for k in 字段)
             self._执行(f"UPDATE 人格 SET {设置} WHERE id=?", (*字段.values(), 人格id))
@@ -380,7 +427,7 @@ class 记忆库:
         return True
 
 
-_人格可改 = {"名字", "颜色", "简介", "人设", "积木", "深度思考", "温度", "内置", "排序"}
+_人格可改 = {"名字", "颜色", "简介", "人设", "积木", "深度思考", "温度", "内置", "排序", "结构"}
 
 
 def _片段(内容: str, 关键词: str, 半径: int = 18) -> str:

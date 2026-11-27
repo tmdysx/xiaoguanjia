@@ -58,6 +58,7 @@ def 相对(路径: Path) -> str:
         return str(路径)
 
 
+# 【工作区:任务】
 def 新任务(记忆: 记忆库, 名字: str, 对话id: int | None) -> Path:
     名字 = 安全名(名字, 40)
     文件夹 = 不重名(根() / f"{time.strftime('%Y-%m-%d')} {名字}")
@@ -66,6 +67,7 @@ def 新任务(记忆: 记忆库, 名字: str, 对话id: int | None) -> Path:
         f"# {名字}\n\n- 创建时间：{time.strftime('%Y-%m-%d %H:%M')}\n\n## 步骤\n\n", encoding="utf-8")
     记忆.加任务(名字, str(文件夹), 对话id)
     return 文件夹
+# 【/工作区:任务】
 
 
 def 任务目录(记忆: 记忆库, 对话id: int | None, 自动建: bool = True) -> Path:

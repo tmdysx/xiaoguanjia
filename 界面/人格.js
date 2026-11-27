@@ -56,6 +56,7 @@
         <div class="按钮行">
           <button type="button" class="钮 主 保存">保存</button>
           <button type="button" class="钮 去聊">用它聊天</button>
+          <button type="button" class="钮 看脑" title="在「大脑」模块里看它的结构图、调开关、看代码">看它的大脑 →</button>
           ${p.内置 ? '<button type="button" class="钮 恢复">恢复默认</button>' : '<button type="button" class="钮 危 删除">删除这个人格</button>'}
           <span class="提示条"></span>
         </div>
@@ -108,6 +109,7 @@
       });
       await 刷新(); 画编辑(); 提示("已保存");
     };
+    主.querySelector(".看脑").onclick = () => window.大脑页?.看人格(p.id);
     主.querySelector(".去聊").onclick = () => { 切模块("对话"); 新对话(); 选人格(p.id); 存.放("默认人格", String(p.id)); };
     主.querySelector(".恢复")?.addEventListener("click", async () => {
       if (!confirm(`把「${p.名字}」恢复成最初的样子？你改过的人设和积木设置会丢掉。`)) return;

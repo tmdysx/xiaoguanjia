@@ -28,7 +28,7 @@ from urllib.parse import quote
 
 from . import 人格 as 人格模块
 from . import 上下文 as 上下文模块
-from . import 圆桌, 大脑, 对外MCP, 工作区, 模型, 积木箱, 确认, 语音
+from . import 圆桌, 大脑, 大脑页, 对外MCP, 工作区, 模型, 积木箱, 确认, 结构, 语音
 from .配置 import 图片目录, 界面目录, 根目录, 读设置
 from .记忆 import 记忆库
 
@@ -102,6 +102,7 @@ async def 生命周期(_app):
     巡逻 = asyncio.create_task(提醒巡逻())
     async with MCP管理器.run():
         print(f"  MCP 服务：http://127.0.0.1:{端口}/mcp")
+        大脑页.记成能用的版本()  # 能走到这里说明程序没改坏：记成"恢复上一版.bat"能回到的版本
         yield
     巡逻.cancel()
 
@@ -119,6 +120,7 @@ async def _刷新界面():
 
 MCP管理器 = 对外MCP.建立(记忆, _刷新界面)
 app = FastAPI(lifespan=生命周期)
+大脑页.挂到(app, 记忆)
 app.router.routes.append(Route("/mcp", endpoint=对外MCP.MCP入口(MCP管理器), methods=["GET", "POST", "DELETE"]))
 
 
@@ -673,7 +675,7 @@ async def 会议列表():
 
 @app.post("/api/meetings")
 async def 新建会议(资料: 会议资料):
-    参与 = [i for i in dict.fromkeys(资料.参与) if 记忆.人格(i)]
+    参与 = [i for i in dict.fromkeys(资料.参与) if (p := 记忆.人格(i)) and 结构.读结构(p)["输入"]["圆桌"]]
     if not 资料.议题.strip() or len(参与) < 2:
         raise HTTPException(400, "要有议题，并且至少选两个人格")
     主持 = 资料.主持 if 资料.主持 and 记忆.人格(资料.主持) else 记忆.默认人格()["id"]
@@ -802,6 +804,7 @@ async def 浏览器通道(ws: WebSocket):
 
 
 # ---------- 实时对话 ----------
+# 【服务:对话通道】
 @app.websocket("/ws")
 async def 对话通道(ws: WebSocket):
     # 浏览器允许任何网页连本机的 WebSocket，所以必须自己检查来源
@@ -926,3 +929,4 @@ async def 对话通道(ws: WebSocket):
             当前任务.cancel()
     finally:
         在线界面.discard(ws)
+# 【/服务:对话通道】

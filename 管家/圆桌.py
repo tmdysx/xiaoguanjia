@@ -65,6 +65,7 @@ async def _说(记忆: 记忆库, 人格: dict, 消息: list[dict], 长度: int)
             yield 片段
 
 
+# 【圆桌:发言】
 async def 开会(记忆: 记忆库, 会议id: int, 轮数: int, 取插话: Callable[[], list[str]]) -> AsyncIterator[dict]:
     """接着已有记录再开 轮数 轮。产出：开始发言 / 片段 / 发言结束 / 插话 / 轮次 事件。"""
     会议 = 记忆.会议(会议id)
@@ -90,6 +91,7 @@ async def 开会(记忆: 记忆库, 会议id: int, 轮数: int, 取插话: Calla
     for 话 in 取插话():
         发言id = 记忆.加发言(会议id, None, 话, 已有轮 + 轮数)
         yield {"类型": "插话", "发言id": 发言id, "内容": 话, "轮": 已有轮 + 轮数}
+# 【/圆桌:发言】
 
 
 async def 总结(记忆: 记忆库, 会议id: int) -> AsyncIterator[dict]:

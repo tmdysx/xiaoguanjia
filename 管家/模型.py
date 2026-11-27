@@ -14,6 +14,7 @@ def _客户端(超时=600) -> httpx.AsyncClient:
     return httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(超时, connect=5))
 
 
+# 【模型:调用】
 async def 流式对话(地址: str, 模型: str, 消息: list[dict], 选项: dict,
                    工具: list | None = None, 思考: bool = False) -> AsyncIterator[dict]:
     """逐块返回 Ollama 的回答（每块是一个 dict）。思考=True 时，思考过程在 message.thinking 里。"""
@@ -35,6 +36,7 @@ async def 流式对话(地址: str, 模型: str, 消息: list[dict], 选项: dic
                     yield 块
         except httpx.ConnectError as 错误:
             raise 模型错误("连不上 Ollama，请确认它已经启动（任务栏右下角有羊驼图标）") from 错误
+# 【/模型:调用】
 
 
 async def 一次对话(地址: str, 模型: str, 消息: list[dict], 选项: dict) -> str:

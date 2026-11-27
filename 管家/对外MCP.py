@@ -17,7 +17,7 @@ from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.server.transport_security import TransportSecuritySettings
 from pypinyin import lazy_pinyin
 
-from . import 大脑, 模型, 积木箱, 确认
+from . import 大脑, 模型, 积木箱, 确认, 结构
 from .配置 import 数据目录, 读设置
 from .记忆 import 记忆库
 
@@ -98,8 +98,11 @@ def 建立(记忆: 记忆库, 刷新界面) -> StreamableHTTPSessionManager:
                                     input_schema={"type": "object", "properties": 属性, "required": 必填}))
         return types.ListToolsResult(tools=工具们)
 
+    # 【MCP:问小管家】
     async def 问小管家(来源: str, 话: str, 思考: bool = False, 人格名: str = "") -> tuple[bool, str]:
         人格 = next((p for p in 记忆.人格列表() if p["名字"] == 人格名.strip()), None) or 记忆.默认人格()
+        if not 结构.读结构(人格)["输入"]["MCP"]:
+            return False, f"「{人格['名字']}」不接外部 agent 的活（主人在「大脑」里关掉了），换个人格试试"
         标题 = f"来自 {来源}"
         对话id = 记忆.按标题找对话(标题)
         if not 对话id:
@@ -122,6 +125,7 @@ def 建立(记忆: 记忆库, 刷新界面) -> StreamableHTTPSessionManager:
             回答 += "\n\n（小管家用了：" + "、".join(
                 f"{t['名字']}{'✓' if t['成功'] else '✗'}" for t in 记录) + "）"
         return True, 回答
+    # 【/MCP:问小管家】
 
     async def 调工具(ctx, params: types.CallToolRequestParams) -> types.CallToolResult:
         来源 = _来源(ctx)
