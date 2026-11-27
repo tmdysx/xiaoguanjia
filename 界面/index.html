@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小管家</title>
+<link rel="stylesheet" href="/ui/style.css">
+<link rel="stylesheet" href="/ui/模块.css">
+<link rel="icon" href="/ui/icon-256.png">
+</head>
+<body>
+<div class="外壳">
+
+  <!-- 最左边：五个模块 -->
+  <nav class="模块栏">
+    <img class="模块栏头像" src="/ui/icon-256.png" alt="小管家" title="小管家">
+    <button type="button" class="模块钮" data-模块="对话" title="对话（Ctrl+1）"><span class="符">◐</span>对话</button>
+    <button type="button" class="模块钮" data-模块="工作" title="工作（Ctrl+2）"><span class="符">▤</span>工作</button>
+    <button type="button" class="模块钮" data-模块="人格" title="人格（Ctrl+3）"><span class="符">☺</span>人格</button>
+    <button type="button" class="模块钮" data-模块="记忆" title="记忆（Ctrl+4）"><span class="符">✎</span>记忆</button>
+    <button type="button" class="模块钮" data-模块="作品" title="作品（Ctrl+5）"><span class="符">★</span>作品</button>
+    <div class="模块栏底" title="">
+      <span id="状态灯" class="灯"></span>
+    </div>
+  </nav>
+
+  <!-- ① 对话 -->
+  <div class="模块 布局" id="布局" data-模块="对话">
+    <aside class="左栏">
+      <div class="栏标题">对话</div>
+      <button id="新对话" class="新对话按钮" title="开始新对话（Ctrl+N）">＋ 新对话</button>
+      <input id="搜索" class="搜索框" type="search" placeholder="搜索对话…" autocomplete="off">
+      <div id="目录" class="目录"></div>
+      <nav class="底部导航">
+        <a class="导航" data-去="面板工作区">工作区</a>
+        <a class="导航" data-去="面板提醒">提醒</a>
+        <a class="导航" data-去="面板记事">记忆</a>
+        <a class="导航" data-去="面板积木">积木</a>
+      </nav>
+      <div class="状态区">
+        <div id="状态模型">—</div>
+        <div id="状态文字" class="弱">连接中…</div>
+      </div>
+    </aside>
+
+    <main class="中栏" id="对话中栏">
+      <header class="顶栏">
+        <span id="对话标题" class="对话标题">新对话</span>
+        <div class="顶栏右">
+          <button type="button" id="上下文条" class="上下文条" title="上下文用量：这次会塞给模型多少内容。点开查看和管理">
+            <span class="条"></span><span class="数">—</span>
+          </button>
+          <label class="人格选择" title="这个对话由哪个人格来回答">
+            <span id="人格色点" class="色点"></span>
+            <select id="人格下拉"></select>
+          </label>
+          <button id="面板开关" class="小按钮" title="显示/隐藏右侧面板">面板</button>
+        </div>
+      </header>
+      <div id="消息区" class="消息区"></div>
+      <aside id="上下文抽屉" class="上下文抽屉" hidden></aside>
+      <div id="拖放提示" class="拖放提示">松开鼠标，把图片交给管家</div>
+      <form id="输入框" class="输入框">
+        <div id="待发图片" class="待发图片"></div>
+        <div id="附带作品" class="附带作品"></div>
+        <div id="语音状态" class="语音状态" hidden></div>
+        <div class="输入行">
+          <button type="button" id="话筒" class="图标按钮 话筒" title="语音输入：点一下开始说，再点一下结束（Ctrl+M）">🎤</button>
+          <button type="button" id="选图" class="图标按钮" title="添加图片或音频文件（也可以拖进来；图片可以直接粘贴）">图</button>
+          <input type="file" id="文件" accept="image/png,image/jpeg,image/webp,image/gif,audio/*,.mp3,.wav,.flac,.ogg,.m4a" multiple hidden>
+          <button type="button" id="思考开关" class="思考开关" title="深度思考：先想清楚再回答。复杂的事更可靠，但会慢一些">深度思考</button>
+          <textarea id="文字" rows="1" placeholder="跟管家说点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+          <button type="submit" id="发送" class="发送按钮">发送</button>
+        </div>
+      </form>
+    </main>
+
+    <aside class="右栏" id="右栏">
+      <section id="面板工作区">
+        <h3>工作区 <a id="开工作区" class="弱 链接" title="打开整个工作区文件夹">打开</a></h3>
+        <div id="工作区内容"></div>
+      </section>
+      <section id="面板提醒">
+        <h3>待提醒 <span id="提醒数" class="弱"></span></h3>
+        <div id="提醒列表"></div>
+      </section>
+      <section id="面板记事">
+        <h3>记住的事 <span id="记事数" class="弱"></span></h3>
+        <div id="记事列表"></div>
+      </section>
+      <section id="面板积木">
+        <h3>积木 <span id="积木数" class="弱"></span></h3>
+        <div id="积木列表"></div>
+        <div class="弱 说明">在 工具 文件夹里加 .py 文件就能加积木；等级可在 设置.yaml 里改。</div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ② 工作 -->
+  <div class="模块 工作布局" data-模块="工作" hidden>
+    <aside class="左栏">
+      <div class="栏标题">工作</div>
+      <div class="分页" id="工作分页">
+        <button type="button" data-页="任务" class="当前">任务</button>
+        <button type="button" data-页="浏览器">浏览器</button>
+        <button type="button" data-页="流程">流程</button>
+      </div>
+      <div id="任务列表" class="目录"></div>
+    </aside>
+    <!-- 任务页：中间是对话（和"对话"模块是同一个对话框，切过来用），右边是任务详情 -->
+    <div id="工作对话槽" class="对话槽"></div>
+    <aside id="工作详情" class="工作详情"></aside>
+    <!-- 浏览器页、流程页：占满右边 -->
+    <main class="中栏 工作主区" id="工作主区" hidden></main>
+  </div>
+
+  <!-- ③ 人格 -->
+  <div class="模块 二栏" data-模块="人格" hidden>
+    <aside class="左栏">
+      <div class="栏标题">人格</div>
+      <div id="人格列表" class="目录 短"></div>
+      <button type="button" id="新人格" class="新对话按钮">＋ 新人格</button>
+      <div class="栏标题 小">圆桌会议</div>
+      <button type="button" id="新会议" class="新对话按钮">＋ 开一场圆桌会议</button>
+      <div id="会议列表" class="目录"></div>
+    </aside>
+    <main class="中栏" id="人格主区"></main>
+  </div>
+
+  <!-- ④ 记忆 -->
+  <div class="模块 二栏" data-模块="记忆" hidden>
+    <aside class="左栏">
+      <div class="栏标题">记忆</div>
+      <div id="记忆分类" class="目录"></div>
+    </aside>
+    <main class="中栏" id="记忆主区"></main>
+  </div>
+
+  <!-- ⑤ 作品 -->
+  <div class="模块 二栏" data-模块="作品" hidden>
+    <aside class="左栏">
+      <div class="栏标题">作品</div>
+      <input id="作品搜索" class="搜索框" type="search" placeholder="搜索作品…" autocomplete="off">
+      <div id="作品分类" class="目录"></div>
+    </aside>
+    <main class="中栏" id="作品主区"></main>
+  </div>
+</div>
+<div id="提醒弹窗区" class="提醒弹窗区"></div>
+<script src="/ui/app.js"></script>
+<script src="/ui/人格.js"></script>
+<script src="/ui/记忆.js"></script>
+<script src="/ui/作品.js"></script>
+<script src="/ui/工作.js"></script>
+<script src="/ui/圆桌.js"></script>
+<script src="/ui/上下文.js"></script>
+</body>
+</html>

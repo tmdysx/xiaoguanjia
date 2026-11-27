@@ -1,0 +1,178 @@
+:root {
+  --底: #f7f6f3; --面: #ffffff; --侧: #f0efea; --字: #1f1e1c; --弱字: #6b6a66; --更弱: #9a9893;
+  --线: #e2e0da; --强调: #2f6fd1; --强调底: #e6effb; --强调字: #1a4f9c; --悬停: #e6e4de; --选中: #dedcd5;
+  --成功: #2e8b57; --警告: #b7791f; --危险: #c0392b; --代码底: #f1f0ec; --高亮: #fbe7a1;
+  font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --底: #1c1c1b; --面: #242423; --侧: #20201f; --字: #ecebe7; --弱字: #a8a7a2; --更弱: #7d7c78;
+    --线: #3a3937; --强调: #6ea2ef; --强调底: #22344f; --强调字: #b9d3f7; --悬停: #2c2c2a; --选中: #353533;
+    --成功: #5cc08a; --警告: #e0a84a; --危险: #ef7b6e; --代码底: #2d2d2b; --高亮: #6b5a1e;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--底); color: var(--字); font-size: 14px; overflow: hidden; }
+button { font: inherit; }
+.弱 { color: var(--弱字); font-size: 12px; }
+
+.布局 { display: grid; grid-template-columns: 240px minmax(0, 1fr) 0; }
+.布局.显示面板 { grid-template-columns: 240px minmax(0, 1fr) 230px; }
+
+/* ---------- 左栏 ---------- */
+.左栏 { background: var(--侧); border-right: 1px solid var(--线); display: flex; flex-direction: column; padding: 12px 10px; min-height: 0; }
+.品牌 { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; padding: 2px 6px 12px; }
+.头像, .消息头像, .大头像 { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--强调底); color: var(--强调字); font-weight: 600; flex: none; }
+.头像 { width: 28px; height: 28px; font-size: 13px; }
+img.头像, img.消息头像, img.大头像 { background: none; border-radius: 22%; object-fit: cover; }
+.大头像 { display: inline-block; }
+.新对话按钮 { width: 100%; padding: 7px; border: 1px solid var(--线); border-radius: 8px; background: var(--面); color: var(--字); cursor: pointer; }
+.新对话按钮:hover { border-color: var(--更弱); }
+.搜索框 { width: 100%; margin: 8px 0 6px; padding: 6px 10px; border: 1px solid var(--线); border-radius: 8px; background: var(--面); color: var(--字); font: inherit; outline: none; }
+.搜索框:focus { border-color: var(--更弱); }
+
+.目录 { flex: 1; overflow-y: auto; margin: 0 -4px; padding: 0 4px; min-height: 0; }
+.分组 { font-size: 11px; color: var(--更弱); padding: 10px 8px 4px; }
+.条目 { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 8px; cursor: pointer; position: relative; }
+.条目:hover { background: var(--悬停); }
+.条目.当前 { background: var(--选中); }
+.条目 .名 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.条目 .片段 { display: block; font-size: 11px; color: var(--弱字); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.条目 mark { background: var(--高亮); color: inherit; border-radius: 2px; }
+.条目 .操作 { display: none; gap: 2px; flex: none; }
+.条目:hover .操作, .条目.当前 .操作 { display: flex; }
+.条目 .操作 button { border: none; background: none; color: var(--弱字); cursor: pointer; padding: 1px 4px; border-radius: 4px; font-size: 12px; }
+.条目 .操作 button:hover { background: var(--面); color: var(--字); }
+.条目 .操作 button.删除:hover { color: var(--危险); }
+.条目 input { flex: 1; min-width: 0; font: inherit; border: 1px solid var(--强调); border-radius: 4px; padding: 1px 4px; background: var(--面); color: var(--字); outline: none; }
+.目录空 { color: var(--更弱); font-size: 12px; text-align: center; padding: 20px 0; }
+
+.底部导航 { display: flex; flex-wrap: wrap; gap: 2px; border-top: 1px solid var(--线); padding-top: 8px; margin-top: 6px; }
+.导航 { padding: 4px 8px; border-radius: 6px; color: var(--弱字); font-size: 12px; cursor: default; user-select: none; }
+.导航.未开放 { opacity: .6; }
+.状态区 { font-size: 12px; line-height: 1.7; padding: 6px 8px 0; }
+.灯 { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--更弱); margin-right: 6px; }
+.灯.在线 { background: var(--成功); } .灯.离线 { background: var(--危险); }
+
+/* ---------- 中栏 ---------- */
+.中栏 { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
+.顶栏 { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--线); }
+.对话标题 { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.小按钮, .图标按钮, .发送按钮 { border: 1px solid var(--线); background: var(--面); color: var(--字); border-radius: 8px; cursor: pointer; }
+.小按钮 { padding: 4px 10px; font-size: 12px; flex: none; }
+.小按钮:hover, .图标按钮:hover { border-color: var(--更弱); }
+.显示面板 #面板开关 { background: var(--选中); }
+.消息区 { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.空状态 { margin: auto; text-align: center; line-height: 2; }
+.大头像 { width: 56px; height: 56px; font-size: 22px; margin-bottom: 6px; }
+
+.消息 { display: flex; gap: 10px; max-width: 820px; width: 100%; }
+.消息.用户 { align-self: flex-end; flex-direction: column; align-items: flex-end; }
+.消息头像 { width: 26px; height: 26px; font-size: 12px; margin-top: 2px; }
+.气泡 { line-height: 1.7; word-wrap: break-word; min-width: 0; }
+.用户 .气泡 { background: var(--强调底); color: var(--强调字); padding: 8px 12px; border-radius: 14px; max-width: 80%; white-space: pre-wrap; }
+.管家 .正文 { flex: 1; min-width: 0; }
+.气泡 p { margin: 0 0 8px; } .气泡 p:last-child { margin-bottom: 0; }
+.气泡 ul, .气泡 ol { margin: 4px 0 8px; padding-left: 22px; }
+.气泡 h1, .气泡 h2, .气泡 h3, .气泡 h4 { font-size: 15px; margin: 10px 0 6px; }
+.气泡 code { background: var(--代码底); padding: 1px 5px; border-radius: 4px; font-family: Consolas, monospace; font-size: 13px; }
+.气泡 pre { background: var(--代码底); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
+.气泡 pre code { background: none; padding: 0; }
+.消息图片 { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.消息图片 img { max-width: 200px; max-height: 160px; border-radius: 8px; border: 1px solid var(--线); cursor: zoom-in; }
+.统计 { color: var(--更弱); font-size: 11px; margin-top: 4px; }
+.错误 { color: var(--危险); }
+.光标::after { content: "▍"; color: var(--强调); animation: 闪 1s steps(2) infinite; }
+@keyframes 闪 { 50% { opacity: 0; } }
+
+.输入框 { margin: 0 18px 16px; border: 1px solid var(--线); border-radius: 12px; background: var(--面); padding: 8px; }
+.输入框:focus-within { border-color: var(--更弱); }
+.输入行 { display: flex; gap: 8px; align-items: flex-end; }
+.图标按钮 { width: 34px; height: 34px; flex: none; }
+textarea { flex: 1; border: none; outline: none; resize: none; background: transparent; color: var(--字); font: inherit; line-height: 1.6; padding: 6px 2px; max-height: 200px; }
+.发送按钮 { padding: 0 16px; height: 34px; background: var(--字); color: var(--底); border-color: var(--字); flex: none; }
+.发送按钮.停止 { background: var(--面); color: var(--危险); border-color: var(--危险); }
+.待发图片 { display: flex; gap: 8px; flex-wrap: wrap; }
+.待发图片:not(:empty) { margin-bottom: 8px; }
+.缩略图 { position: relative; }
+.缩略图 img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--线); display: block; }
+.缩略图 button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; border: none; background: var(--字); color: var(--底); font-size: 11px; line-height: 18px; cursor: pointer; padding: 0; }
+.拖放提示 { display: none; position: absolute; inset: 10px; border: 2px dashed var(--强调); border-radius: 14px; background: color-mix(in srgb, var(--强调底) 85%, transparent); color: var(--强调字); font-size: 16px; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
+.拖放中 .拖放提示 { display: flex; }
+
+/* ---------- 右栏 ---------- */
+.右栏 { background: var(--侧); border-left: 1px solid var(--线); padding: 14px 12px; overflow: hidden auto; display: none; }
+.显示面板 .右栏 { display: block; }
+.右栏 h3 { font-size: 13px; margin: 0 0 8px; }
+.右栏 section { margin-bottom: 20px; }
+.行 { display: flex; justify-content: space-between; padding: 4px 0; }
+.占位 { color: var(--更弱); font-size: 12px; border: 1px dashed var(--线); border-radius: 8px; padding: 10px; text-align: center; }
+
+/* ---------- 深度思考 ---------- */
+.思考开关 { flex: none; height: 34px; padding: 0 10px; border-radius: 17px; border: 1px solid var(--线); background: var(--面); color: var(--弱字); font-size: 12px; cursor: pointer; }
+.思考开关:hover { border-color: var(--更弱); }
+.思考开关.开 { background: var(--强调底); color: var(--强调字); border-color: var(--强调); }
+.思考区 { margin-bottom: 8px; border-left: 2px solid var(--线); padding-left: 10px; }
+.思考区 summary { cursor: pointer; color: var(--弱字); font-size: 12px; user-select: none; list-style: none; }
+.思考区 summary::-webkit-details-marker { display: none; }
+.思考区 summary::before { content: "▸ "; }
+.思考区[open] summary::before { content: "▾ "; }
+.思考区.进行中 summary { color: var(--强调); }
+.思考区 .思考文字 { white-space: pre-wrap; font-size: 12px; line-height: 1.6; color: var(--弱字); max-height: 260px; overflow-y: auto; margin-top: 4px; }
+
+/* ---------- 积木卡片（对话里） ---------- */
+.工具区 { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.工具区:empty { display: none; }
+.工具卡 { border: 1px solid var(--线); border-radius: 8px; padding: 6px 10px; font-size: 12px; background: var(--面); max-width: 520px; }
+.工具卡 .头 { display: flex; gap: 8px; align-items: baseline; }
+.工具卡 .状态 { flex: none; width: 14px; text-align: center; }
+.工具卡 .名 { font-weight: 600; flex: none; }
+.工具卡 .参 { color: var(--弱字); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.工具卡 .果 { color: var(--弱字); margin: 4px 0 0 22px; word-break: break-all; }
+.工具卡.进行中 .状态 { color: var(--强调); animation: 闪 1s steps(2) infinite; }
+.工具卡.成功 .状态 { color: var(--成功); }
+.工具卡.失败 .状态 { color: var(--危险); }
+.工具卡.待确认 { border-color: var(--警告); background: color-mix(in srgb, var(--警告) 10%, var(--面)); }
+.确认区 { margin: 8px 0 2px 22px; display: flex; gap: 8px; align-items: center; }
+.确认区 button { font-size: 12px; padding: 3px 12px; border-radius: 6px; border: 1px solid var(--线); background: var(--面); color: var(--字); cursor: pointer; }
+.确认区 button.是 { background: var(--字); color: var(--底); border-color: var(--字); }
+
+/* ---------- 右栏列表 ---------- */
+.条 { display: flex; gap: 6px; align-items: flex-start; padding: 6px 8px; border: 1px solid var(--线); border-radius: 8px; background: var(--面); margin-bottom: 6px; font-size: 12px; line-height: 1.5; }
+.条 .文 { flex: 1; min-width: 0; word-break: break-all; }
+.条 .时 { color: var(--弱字); font-size: 11px; }
+.条 button { border: none; background: none; color: var(--更弱); cursor: pointer; padding: 0 2px; font-size: 12px; flex: none; }
+.条 button:hover { color: var(--危险); }
+.积木行 { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; }
+.等级 { font-size: 11px; padding: 0 6px; border-radius: 4px; background: var(--代码底); color: var(--弱字); }
+.等级.确认 { color: var(--警告); }
+.说明 { margin-top: 6px; line-height: 1.5; }
+.导航[data-去] { cursor: pointer; }
+.导航[data-去]:hover { background: var(--悬停); color: var(--字); }
+.高亮闪 { animation: 高亮闪 1.2s; }
+@keyframes 高亮闪 { 0%, 60% { background: var(--强调底); } }
+
+/* ---------- 工作区 ---------- */
+.链接 { cursor: pointer; text-decoration: underline; font-weight: 400; margin-left: 6px; }
+.链接:hover { color: var(--强调); }
+.文件行 { display: flex; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.文件行:hover { background: var(--悬停); }
+.文件行 .名 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.文件行 .小 { color: var(--更弱); font-size: 11px; flex: none; }
+.任务名 { font-size: 12px; font-weight: 600; margin: 2px 0 4px; word-break: break-all; }
+.工具卡 .开 { margin-left: auto; flex: none; font-size: 11px; padding: 1px 8px; border-radius: 4px; border: 1px solid var(--线); background: var(--面); color: var(--字); cursor: pointer; }
+.工具卡 .开:hover { border-color: var(--强调); color: var(--强调); }
+
+/* ---------- 到点提醒弹窗 ---------- */
+.提醒弹窗区 { position: fixed; top: 14px; right: 14px; display: flex; flex-direction: column; gap: 10px; z-index: 50; }
+.提醒弹窗 { width: 300px; background: var(--面); border: 1px solid var(--强调); border-left: 4px solid var(--强调); border-radius: 0; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.提醒弹窗 .题 { font-size: 12px; color: var(--强调字); margin-bottom: 4px; }
+.提醒弹窗 .内容 { font-size: 15px; font-weight: 600; }
+.提醒弹窗.外部确认 { border-color: var(--警告); border-left-color: var(--警告); }
+.提醒弹窗.外部确认 .题 { color: var(--警告); }
+.提醒弹窗 .参 { margin-top: 4px; word-break: break-all; }
+.提醒弹窗 button { margin-top: 10px; font-size: 12px; padding: 3px 12px; border-radius: 6px; border: 1px solid var(--线); background: var(--面); color: var(--字); cursor: pointer; }
+
+/* 窄窗口：隐藏右栏，左栏变窄 */
+@media (max-width: 900px) { .布局, .布局.显示面板 { grid-template-columns: 200px minmax(0, 1fr) 0; } .右栏 { display: none !important; } #面板开关 { display: none; } }
+@media (max-width: 560px) { .布局, .布局.显示面板, .二栏 { grid-template-columns: minmax(0, 1fr); } .左栏, .右栏 { display: none !important; } }

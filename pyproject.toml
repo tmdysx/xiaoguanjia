@@ -1,0 +1,32 @@
+[project]
+name = "xiaoguanjia"
+version = "0.1.0"
+description = "本地常驻小管家"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+    "pyyaml>=6.0",
+    "pywebview>=6.2.1",
+    "pystray>=0.19.5",
+    "pillow>=13.0.0",
+    "mcp>=2.3.0",
+    "pypinyin>=0.55.0",
+    "playwright>=1.65.2",
+    "python-docx>=1.2.0",
+    "openpyxl>=3.1.5",
+    "winrt-windows-media-ocr>=4!10.0.28000.2957",
+    "winrt-windows-graphics-imaging>=4!10.0.28000.2957",
+    "winrt-windows-storage>=4!10.0.28000.2957",
+    "winrt-windows-storage-streams>=4!10.0.28000.2957",
+    "winrt-windows-foundation>=4!10.0.28000.2957",
+    "winrt-windows-foundation-collections>=4!10.0.28000.2957",
+    "winrt-windows-globalization>=4!10.0.28000.2957",
+    "sounddevice>=0.5.6",
+    "soundfile>=0.14.0",
+    "numpy>=2.5.5",
+]
+
+[tool.uv]
+package = false
