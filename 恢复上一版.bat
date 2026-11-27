@@ -10,7 +10,8 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-taskkill /f /im pythonw.exe /fi "WINDOWTITLE eq *" >nul 2>nul
+rem Close only the butler (desktop.py / run.py), never other Python programs
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'desktop\.py|run\.py' -and $_.CommandLine -match '\.venv' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
 git checkout last-good -- .
 git commit -q -am "restore: back to last-good" >nul 2>nul
 echo  Done. Starting the butler...
