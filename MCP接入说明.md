@@ -45,6 +45,10 @@ agy mcp add xiaoguanjia http://127.0.0.1:8770/mcp
 
 ## 自测
 
+在项目根目录打开 PowerShell，使用默认端口时运行以下命令即可列出工具。
+
 ```powershell
-D:\本地小模型\.venv\Scripts\python.exe -X utf8 D:\本地小模型\测试\MCP测试.py
+.\.venv\Scripts\python.exe -X utf8 .\测试\MCP测试.py 列表
 ```
+
+省略 `列表` 参数会执行完整的默认测试，包括写入测试记事、设置提醒和调用模型。

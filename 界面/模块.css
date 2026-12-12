@@ -87,19 +87,31 @@
 .表格框 th { background: var(--代码底); position: sticky; top: 0; }
 
 /* ---------- 工作 ---------- */
-.工作布局 { display: grid; grid-template-columns: 240px minmax(0, 1fr) 300px; }
-.工作布局.整页 { grid-template-columns: 240px minmax(0, 1fr); }
-.工作布局.整页 .对话槽, .工作布局.整页 .工作详情 { display: none; }
-.工作布局:not(.整页) .工作主区 { display: none; }
-.对话槽 { display: flex; min-width: 0; min-height: 0; height: 100vh; }
+/* 左：对话 / 任务 / 流程 | 拖把 | 右：浏览器 */
+.工作布局 { display: grid; grid-template-columns: var(--工作左宽, 400px) 6px minmax(0, 1fr); }
+.工作左 { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100vh; background: var(--底); }
+.工作头 { display: flex; align-items: center; gap: 8px; padding: 10px 12px 9px; border-bottom: 1px solid var(--线); background: var(--侧); }
+.工作头 .栏标题 { padding: 0 2px; }
+.工作分页 { display: flex; gap: 4px; margin-left: auto; }
+.工作分页 button { padding: 3px 11px; border: 1px solid var(--线); border-radius: 7px; background: var(--面); color: var(--弱字); cursor: pointer; font-size: 12px; }
+.工作分页 button.当前 { color: var(--字); border-color: var(--更弱); font-weight: 600; }
+.工作拖把 { cursor: col-resize; border-left: 1px solid var(--线); background: var(--侧); }
+.工作拖把:hover, .工作拖把.拖中 { background: var(--悬停); }
+.对话槽 { display: flex; flex: 1; min-width: 0; min-height: 0; }
 .对话槽 > .中栏 { flex: 1; }
-.工作详情 { background: var(--侧); border-left: 1px solid var(--线); padding: 14px 14px; overflow-y: auto; height: 100vh; font-size: 13px; }
+.工作左 .顶栏 { padding: 8px 12px; flex-wrap: wrap; gap: 6px; }
+.工作左 .消息区 { padding: 14px 12px; }
+.工作任务页 { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.任务列表 { padding: 10px 10px 4px; }
+.任务列表 .条目 { border-radius: 8px; }
+.工作流程页 { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
+.工作详情 { padding: 10px 14px 16px; font-size: 13px; border-top: 1px solid var(--线); }
 .工作详情 h3 { font-size: 13px; margin: 16px 0 6px; }
 .工作详情 .题 { font-size: 15px; font-weight: 600; word-break: break-all; display: flex; gap: 6px; align-items: center; }
 .例子 { display: block; width: 100%; text-align: left; font-size: 12px; padding: 6px 8px; margin-bottom: 6px; border: 1px dashed var(--线); border-radius: 8px; background: var(--面); color: var(--弱字); cursor: pointer; }
 .例子:hover { border-color: var(--强调); color: var(--字); }
 .工作详情 .时间线 .步内容 .参 { max-width: 220px; }
-.工作主区 { overflow: hidden; }
+.工作主区 { overflow: hidden; height: 100vh; min-width: 0; background: var(--侧); }
 .时间线 { display: flex; flex-direction: column; gap: 0; border-left: 2px solid var(--线); margin-left: 6px; }
 .步骤 { display: flex; gap: 10px; padding: 6px 0 10px; position: relative; }
 .步骤 .点 { width: 10px; height: 10px; border-radius: 50%; margin-left: -6px; margin-top: 5px; flex: none; background: var(--成功); }
@@ -172,7 +184,7 @@
 .系统小注 { align-self: center; font-size: 11px; color: var(--弱字); border: 1px dashed var(--线); border-radius: 10px; padding: 2px 10px; cursor: pointer; }
 
 /* ---------- 窄窗口 ---------- */
-@media (max-width: 900px) { .二栏 { grid-template-columns: 190px minmax(0, 1fr); } .工作布局 { grid-template-columns: 190px minmax(0, 1fr) 0; } .工作详情 { display: none; } }
+@media (max-width: 900px) { .二栏 { grid-template-columns: 190px minmax(0, 1fr); } .工作布局 { grid-template-columns: 300px 6px minmax(0, 1fr); } }
 
 /* ---------- 大脑 ---------- */
 .脑主 { overflow-y: auto; padding: 14px 20px 24px; display: block; }
@@ -294,3 +306,169 @@
   .码区 .nd { color: #ff7eb6; }
   .码区 .mi, .码区 .mf, .码区 .il { color: #ffb784; }
 }
+/* ---------- 用量：年度热力图 + 单天明细 ---------- */
+.用量页 { --h0: #ebedf0; --h1: #9be9a8; --h2: #40c463; --h3: #30a14e; --h4: #216e39; --入: #378add; --出: #30a14e; }
+@media (prefers-color-scheme: dark) {
+  .用量页 { --h0: #2d2d2b; --h1: #0e4429; --h2: #006d32; --h3: #26a641; --h4: #39d353; --入: #6ea2ef; --出: #26a641; }
+}
+#用量主区 > .主区 { height: 100%; }
+.用量概览行 { padding: 8px; border-radius: 8px; }
+.用量概览行 + .用量概览行 { border-top: 1px solid var(--线); border-radius: 0; }
+.用量概览行 .名 { font-size: 12px; color: var(--弱字); }
+.用量概览行 .大 { font-size: 18px; font-weight: 600; margin: 1px 0; }
+.用量上 { display: flex; gap: 16px; align-items: flex-start; }
+.用量图区 { flex: 1; min-width: 0; }
+.用量图区 h2 { flex-wrap: wrap; }
+.用量图区 h2 .弱 { font-weight: 400; font-size: 13px; }
+.热力卡 { border: 1px solid var(--线); border-radius: 10px; padding: 14px 14px 10px; background: var(--面); overflow-x: auto; }
+.热力 { --格: 12px; display: grid; grid-template-columns: 24px auto; grid-template-rows: auto auto; gap: 4px 4px; width: max-content; }
+.热力 .月份 { grid-column: 2; display: grid; grid-template-columns: repeat(var(--列), var(--格)); column-gap: 3px; font-size: 11px; color: var(--弱字); height: 15px; }
+.热力 .月份 span { white-space: nowrap; }
+.热力 .星期 { grid-column: 1; display: grid; grid-template-rows: repeat(7, var(--格)); row-gap: 3px; font-size: 10px; color: var(--弱字); }
+.热力 .星期 span { line-height: var(--格); }
+.热力 .格子 { grid-column: 2; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--格)); grid-auto-columns: var(--格); gap: 3px; }
+.热力 .格子 i { border-radius: 2px; cursor: pointer; outline-offset: 1px; }
+.热力 .格子 i:hover { outline: 1px solid var(--更弱); }
+.热力 .格子 i.选中 { outline: 2px solid var(--字); }
+.热力 .格子 i.空 { visibility: hidden; }
+.用量页 .级0 { background: var(--h0); } .用量页 .级1 { background: var(--h1); } .用量页 .级2 { background: var(--h2); }
+.用量页 .级3 { background: var(--h3); } .用量页 .级4 { background: var(--h4); }
+.热力底 { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; }
+.图例 { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--弱字); }
+.图例 i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.图例 i.入, .用量页 .入 { background: var(--入); }
+.图例 i.出, .用量页 .出 { background: var(--出); }
+.年份列 { width: 96px; flex: none; padding-top: 38px; display: flex; flex-direction: column; gap: 4px; }
+.年份钮 { font: inherit; font-size: 13px; text-align: left; padding: 7px 12px; border: none; border-radius: 8px; background: none; color: var(--弱字); cursor: pointer; }
+.年份钮:hover { background: var(--悬停); color: var(--字); }
+.年份钮.当前 { background: var(--强调); color: #fff; }
+.用量日头 { display: flex; align-items: baseline; gap: 10px; margin-top: 24px; }
+.用量日头 h3 { margin: 0 0 10px !important; font-size: 16px !important; }
+.用量卡组 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.用量卡 { background: var(--侧); border-radius: 10px; padding: 10px 14px; }
+.用量卡 span { font-size: 12px; color: var(--弱字); }
+.用量卡 b { display: block; font-size: 22px; font-weight: 600; margin-top: 2px; }
+.用量卡 small { font-size: 12px; font-weight: 400; color: var(--弱字); }
+.用量小标题 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin: 18px 0 6px; }
+.用量小标题 .图例 { margin-left: auto; font-weight: 400; gap: 4px; }
+.小时图 { display: flex; align-items: flex-end; gap: 3px; height: 90px; border-bottom: 1px solid var(--线); }
+.小时图 .柱 { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.小时图 .柱 i { display: block; }
+.小时图 .柱 i.出 { border-radius: 2px 2px 0 0; }
+.小时图 .柱:hover i { opacity: .75; }
+.小时轴 { display: flex; justify-content: space-between; font-size: 11px; color: var(--更弱); margin-top: 3px; }
+.用量两列 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 24px; }
+.用量横条 { display: grid; grid-template-columns: 110px minmax(0, 1fr) 110px; gap: 10px; align-items: center; font-size: 13px; padding: 4px 0; }
+.用量横条 .名 { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.用量横条 .横轨 { height: 10px; border-radius: 3px; background: var(--h0); display: flex; overflow: hidden; }
+.用量横条 .横轨 i { display: block; }
+.用量横条 .数 { text-align: right; color: var(--弱字); font-variant-numeric: tabular-nums; }
+.用量横条 small { font-size: 11px; color: var(--更弱); }
+.调用表 { font-size: 12px; }
+.调用行 { display: grid; grid-template-columns: 48px 100px 80px minmax(0, 1fr) 80px 64px; gap: 10px; padding: 6px 4px; border-top: 1px solid var(--线); align-items: center; }
+.调用行.表头 { border-top: none; color: var(--更弱); }
+.调用行 .数 { text-align: right; font-variant-numeric: tabular-nums; }
+.调用行 .对话名 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.调用行 .对话名 .链接 { margin-left: 0; text-decoration: none; }
+.调用表 + .钮 { margin-top: 8px; }
+.用量概览行.可点 { cursor: pointer; }
+.用量概览行.可点:hover { background: var(--悬停); }
+.用量年行 { cursor: pointer; }
+.热力 .格子 i.同月 { outline: 1px solid var(--更弱); }
+.月柱组 { display: flex; gap: 6px; align-items: stretch; height: 130px; }
+.月柱 { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px 2px; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; font: inherit; color: var(--字); }
+.月柱:hover { background: var(--悬停); }
+.月柱.选中 { border-color: var(--更弱); background: var(--面); }
+.月柱 .值 { font-size: 10px; color: var(--弱字); text-align: center; white-space: nowrap; height: 13px; }
+.月柱 .柱身 { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; width: 60%; max-width: 28px; margin: 0 auto; }
+.月柱 .柱身 i { display: block; }
+.月柱 .柱身 i.出 { border-radius: 2px 2px 0 0; }
+.月柱 .月名 { font-size: 11px; color: var(--弱字); text-align: center; white-space: nowrap; }
+.粒度钮 { display: inline-flex; border: 1px solid var(--线); border-radius: 8px; overflow: hidden; align-self: center; }
+.粒度钮 button { font: inherit; font-size: 12px; padding: 2px 12px; border: none; background: var(--面); color: var(--弱字); cursor: pointer; }
+.粒度钮 button + button { border-left: 1px solid var(--线); }
+.粒度钮 button.当前 { background: var(--强调底); color: var(--强调字); font-weight: 600; }
+.用量日头 { align-items: center; }
+.用量日头 h3 { margin: 0 !important; }
+.用量日头 + .用量卡组, .用量日头 + .空提示 { margin-top: 12px; }
+.小时图.可点 .柱 { cursor: pointer; }
+.小时轴.满 { justify-content: space-around; }
+.排行行 { display: grid; grid-template-columns: 24px minmax(0, 1fr) 100px 100px 60px 70px; gap: 10px; padding: 6px 4px; border-top: 1px solid var(--线); align-items: center; cursor: pointer; }
+.排行行:first-child { border-top: none; }
+.排行行:hover { background: var(--悬停); }
+.排行行 .数 { text-align: right; font-variant-numeric: tabular-nums; color: var(--弱字); }
+.排行行 .数 b { color: var(--字); }
+.排行行 .链接 { margin-left: 0; text-decoration: none; }
+.月柱 .年名 { font-size: 10px; color: var(--更弱); text-align: center; height: 12px; line-height: 12px; }
+.热力卡 { overflow: visible; }
+.热力滚动 { overflow-x: auto; padding: 2px 2px 4px; }
+
+/* ---------- 工作 → 浏览器（Electron 里的真浏览器：多标签 + 截图） ---------- */
+.真浏览器 { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.标签栏 { display: flex; align-items: flex-end; gap: 2px; padding: 6px 8px 0; min-width: 0; }
+.标签 { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 10px; border-radius: 8px 8px 0 0; font-size: 12px; color: var(--弱字); cursor: pointer; min-width: 60px; flex: 0 1 200px; user-select: none; }
+.标签:hover { background: var(--悬停); }
+.标签.当前 { background: var(--面); color: var(--字); box-shadow: 0 -1px 0 var(--线), 1px 0 0 var(--线), -1px 0 0 var(--线); }
+.标签 .图标 { width: 14px; height: 14px; border-radius: 3px; flex: none; object-fit: contain; background: var(--选中); }
+.标签 img.图标 { background: none; }
+.标签 .名 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.标签 .关 { border: 0; background: none; border-radius: 4px; width: 18px; height: 18px; line-height: 16px; padding: 0; color: var(--更弱); cursor: pointer; flex: none; }
+.标签 .关:hover { background: var(--选中); color: var(--字); }
+.管家标 { font-size: 10px; color: var(--强调字); background: var(--强调底); border-radius: 4px; padding: 0 4px; flex: none; }
+.标签栏 .栏钮 { border: 0; background: none; height: 28px; min-width: 28px; border-radius: 6px; cursor: pointer; color: var(--弱字); font-size: 15px; margin-bottom: 2px; flex: none; }
+.标签栏 .栏钮:hover { background: var(--悬停); color: var(--字); }
+.浏览器工具 { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--面); border-bottom: 1px solid var(--线); position: relative; }
+.浏览器工具 .圆钮 { width: 30px; height: 30px; border: 0; background: none; border-radius: 6px; cursor: pointer; color: var(--弱字); font-size: 15px; flex: none; }
+.浏览器工具 .圆钮:hover:not(:disabled) { background: var(--悬停); color: var(--字); }
+.浏览器工具 .圆钮:disabled { opacity: .35; cursor: default; }
+.浏览器工具 .地址 { flex: 1; min-width: 0; height: 30px; border: 1px solid var(--线); border-radius: 15px; background: var(--底); padding: 0 12px; font: inherit; font-size: 13px; color: var(--字); outline: none; }
+.浏览器工具 .地址:focus { border-color: var(--强调); background: var(--面); }
+.截图组 { display: flex; position: relative; flex: none; }
+.截图钮 { display: flex; align-items: center; gap: 6px; height: 30px; border: 0; background: var(--强调); color: #fff; border-radius: 8px 0 0 8px; padding: 0 12px; cursor: pointer; font-weight: 600; font-size: 13px; }
+.截图箭 { height: 30px; border: 0; border-left: 1px solid rgba(255,255,255,.35); background: var(--强调); color: #fff; border-radius: 0 8px 8px 0; padding: 0 8px; cursor: pointer; }
+.截图钮:hover, .截图箭:hover { filter: brightness(1.08); }
+.截图钮:disabled { opacity: .7; cursor: progress; }
+.截图菜单 { position: absolute; right: 0; top: 36px; background: var(--面); border: 1px solid var(--线); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 4px; width: 240px; z-index: 5; }
+.截图菜单 button { display: flex; width: 100%; align-items: center; gap: 8px; border: 0; background: none; padding: 7px 10px; border-radius: 6px; cursor: pointer; text-align: left; color: var(--字); font-size: 13px; }
+.截图菜单 button:hover { background: var(--悬停); }
+.截图菜单 .键 { margin-left: auto; font-size: 11px; color: var(--更弱); }
+.浏览器区 { flex: 1; min-height: 0; position: relative; background: var(--面); }
+.浏览器区 .闪 { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.浏览器区 .闪.动 { animation: 截图闪 .35s ease-out; }
+@keyframes 截图闪 { 0% { opacity: .9; } 100% { opacity: 0; } }
+.框选层 { position: absolute; inset: 0; cursor: crosshair; user-select: none; background: #000; }
+.框选层 img { width: 100%; height: 100%; display: block; object-fit: fill; opacity: .75; pointer-events: none; }
+.框选层 .框 { position: absolute; border: 2px solid var(--强调); background: rgba(255,255,255,.12); }
+.框选层 .提示 { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.72); color: #fff; padding: 4px 12px; border-radius: 12px; font-size: 12px; pointer-events: none; }
+.附带作品 .签 img.缩 { width: 34px; height: 22px; object-fit: cover; object-position: top; border-radius: 3px; border: 1px solid var(--线); }
+.附带作品 .签.识别中 { opacity: .7; }
+.流程占位 { color: var(--弱字); line-height: 1.8; font-size: 13px; }
+.标签 .转圈 { border: 2px solid var(--线); border-top-color: var(--强调); border-radius: 50%; width: 12px; height: 12px; background: none; animation: 标签转 .8s linear infinite; }
+@keyframes 标签转 { to { transform: rotate(360deg); } }
+/* 左栏三页用 hidden 切换：上面给了 display:flex，这里要压过去 */
+.工作左 > [hidden] { display: none !important; }
+
+/* 工作左栏比较窄：顶栏一行放下（标题缩略），输入框里文字框占满一整行，按钮放下面一行 */
+.工作左 .顶栏 { flex-wrap: nowrap; padding: 7px 12px; }
+.工作左 .对话标题 { min-width: 0; flex: 1; font-size: 13px; }
+.工作左 .顶栏右 { flex: none; gap: 6px; }
+.工作左 .上下文条 .条 { width: 40px; }
+.工作左 #面板开关 { display: none; }
+.工作左 .输入框 { margin: 0 10px 10px; }
+.工作左 .输入行 { flex-wrap: wrap; row-gap: 6px; }
+.工作左 .输入行 textarea { order: -1; flex: 1 1 100%; min-height: 40px; }
+.工作左 .输入行 .发送按钮 { margin-left: auto; }
+
+/* 切商品预览 */
+.商品预览 { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--侧); z-index: 2; }
+.预览头 { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--面); border-bottom: 1px solid var(--线); }
+.预览头 .数 { font-weight: 600; font-size: 13px; }
+.预览头 .取消 { margin-left: auto; }
+.预览滚 { flex: 1; min-height: 0; overflow: auto; }
+.预览纸 { position: relative; }
+.预览纸 img { width: 100%; display: block; }
+.商品框 { position: absolute; border: 3px solid var(--强调); background: rgba(47, 111, 209, .08); cursor: pointer; border-radius: 4px; }
+.商品框:hover { background: rgba(47, 111, 209, .18); }
+.商品框 .号 { position: absolute; left: 0; top: 0; background: var(--强调); color: #fff; font-size: 12px; padding: 1px 6px; border-radius: 0 0 6px 0; white-space: nowrap; }
+.商品框.去掉 { border-color: var(--更弱); border-style: dashed; background: rgba(0, 0, 0, .35); }
+.商品框.去掉 .号 { background: var(--更弱); text-decoration: line-through; }

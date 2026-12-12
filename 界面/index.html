@@ -20,6 +20,7 @@
     <button type="button" class="模块钮" data-模块="大脑" title="大脑：看每个人格怎么运转、调结构、看代码（Ctrl+4）"><span class="符">✣</span>大脑</button>
     <button type="button" class="模块钮" data-模块="记忆" title="记忆（Ctrl+5）"><span class="符">✎</span>记忆</button>
     <button type="button" class="模块钮" data-模块="作品" title="作品（Ctrl+6）"><span class="符">★</span>作品</button>
+    <button type="button" class="模块钮" data-模块="用量" title="token 用量：一整年的热力图和每天的明细（Ctrl+7）"><span class="符">▦</span>用量</button>
     <div class="模块栏底" title="">
       <span id="状态灯" class="灯"></span>
     </div>
@@ -99,20 +100,26 @@
 
   <!-- ② 工作 -->
   <div class="模块 工作布局" data-模块="工作" hidden>
-    <aside class="左栏">
-      <div class="栏标题">工作</div>
-      <div class="分页" id="工作分页">
-        <button type="button" data-页="任务" class="当前">任务</button>
-        <button type="button" data-页="浏览器">浏览器</button>
-        <button type="button" data-页="流程">流程</button>
+    <!-- 左边：对话（和"对话"模块是同一个对话框，借过来用）/ 任务 / 流程 -->
+    <aside class="工作左">
+      <div class="工作头">
+        <span class="栏标题">工作</span>
+        <div class="工作分页" id="工作分页">
+          <button type="button" data-页="对话" class="当前">对话</button>
+          <button type="button" data-页="任务">任务</button>
+          <button type="button" data-页="流程">流程</button>
+        </div>
       </div>
-      <div id="任务列表" class="目录"></div>
+      <div id="工作对话槽" class="对话槽"></div>
+      <div id="工作任务页" class="工作任务页" hidden>
+        <div id="任务列表" class="任务列表"></div>
+        <div id="工作详情" class="工作详情"></div>
+      </div>
+      <div id="工作流程页" class="工作流程页" hidden></div>
     </aside>
-    <!-- 任务页：中间是对话（和"对话"模块是同一个对话框，切过来用），右边是任务详情 -->
-    <div id="工作对话槽" class="对话槽"></div>
-    <aside id="工作详情" class="工作详情"></aside>
-    <!-- 浏览器页、流程页：占满右边 -->
-    <main class="中栏 工作主区" id="工作主区" hidden></main>
+    <div class="工作拖把" id="工作拖把" title="拖动调整左栏宽度"></div>
+    <!-- 右边：浏览器（多标签 + 截图） -->
+    <main class="工作主区" id="工作主区"></main>
   </div>
 
   <!-- ③ 人格 -->
@@ -160,6 +167,15 @@
     </aside>
     <main class="中栏" id="作品主区"></main>
   </div>
+  <!-- ⑦ 用量 -->
+  <div class="模块 二栏" data-模块="用量" hidden>
+    <aside class="左栏">
+      <div class="栏标题">用量</div>
+      <div id="用量概览" class="目录"></div>
+      <div class="弱 说明" style="padding:10px 8px;line-height:1.7">每调用一次模型记一笔，数字是 Ollama 报的。用了积木的回答会调用好几次，每次都会把整段上下文再读一遍，所以输入比输出多得多。<br>「对话·旧记录」是加这个功能之前的回答，输入只算了第一步，会偏少。</div>
+    </aside>
+    <main class="中栏" id="用量主区"></main>
+  </div>
 </div>
 <div id="提醒弹窗区" class="提醒弹窗区"></div>
 <script src="/ui/app.js"></script>
@@ -170,5 +186,6 @@
 <script src="/ui/圆桌.js"></script>
 <script src="/ui/上下文.js"></script>
 <script src="/ui/大脑.js"></script>
+<script src="/ui/用量.js"></script>
 </body>
 </html>

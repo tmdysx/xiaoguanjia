@@ -59,7 +59,8 @@ def _清理发言(文字: str, 名字: str) -> str:
 async def _说(记忆: 记忆库, 人格: dict, 消息: list[dict], 长度: int) -> AsyncIterator[str]:
     设置 = 读设置()
     选项 = {"num_ctx": 设置["上下文"], "temperature": 人格.get("温度", 0.7), "num_predict": 长度}
-    async for 块 in 模型.流式对话(设置["ollama地址"], 设置["模型"], 消息, 选项):
+    async for 块 in 模型.流式对话(设置["ollama地址"], 设置["模型"], 消息, 选项,
+                                  用量={"来源": "圆桌", "人格id": 人格["id"]}):
         片段 = 块.get("message", {}).get("content", "")
         if 片段:
             yield 片段

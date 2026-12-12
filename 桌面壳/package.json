@@ -1,0 +1,10 @@
+{
+  "name": "xiaoguanjia-shell",
+  "version": "1.0.0",
+  "private": true,
+  "description": "小管家的桌面外壳：窗口 + 内嵌浏览器（WebContentsView）。由 desktop.py 启动，不单独运行。",
+  "main": "main.js",
+  "devDependencies": {
+    "electron": "45.3.4"
+  }
+}

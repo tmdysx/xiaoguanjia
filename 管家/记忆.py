@@ -16,6 +16,7 @@ class 记忆库:
         self._锁 = threading.Lock()
         self.db = sqlite3.connect(数据目录 / "记忆.db", check_same_thread=False)
         self.db.row_factory = sqlite3.Row
+        新建用量表 = not self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='用量'").fetchone()
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS 对话 (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -102,6 +103,18 @@ class 记忆库:
                 对话id INTEGER,
                 创建时间 REAL
             );
+            CREATE TABLE IF NOT EXISTS 用量 (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                时间 REAL,
+                来源 TEXT,
+                人格id INTEGER,
+                对话id INTEGER,
+                模型 TEXT,
+                输入 INTEGER DEFAULT 0,
+                输出 INTEGER DEFAULT 0,
+                用时 REAL DEFAULT 0   -- 生成用时（秒），输出 ÷ 用时 = 速度
+            );
+            CREATE INDEX IF NOT EXISTS 用量_时间 ON 用量(时间);
             CREATE TABLE IF NOT EXISTS 提醒 (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 内容 TEXT,
@@ -126,7 +139,22 @@ class 记忆库:
                 if 列 not in 已有列:
                     self.db.execute(f"ALTER TABLE {表} ADD COLUMN {列} {定义}")
         self.db.execute("UPDATE 对话 SET 更新时间 = 创建时间 WHERE 更新时间 IS NULL")
+        if 新建用量表:
+            self._补旧用量()
         self.db.commit()
+
+    def _补旧用量(self):
+        """用量表是后加的：第一次建表时，把以前每条回答统计里的 token 数搬进来（来源记作「对话·旧记录」）。
+        旧记录的输入数只算了第一步，用过积木的回答会偏少。"""
+        行们 = self.db.execute("SELECT 时间, 对话id, 人格id, 统计 FROM 消息 WHERE 角色='assistant'").fetchall()
+        for 行 in 行们:
+            统计 = json.loads(行["统计"] or "{}")
+            if not 统计.get("token") and not 统计.get("输入token"):
+                continue
+            用时 = 统计["token"] / 统计["速度"] if 统计.get("速度") else 0
+            self.db.execute("INSERT INTO 用量 (时间, 来源, 人格id, 对话id, 模型, 输入, 输出, 用时) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                            (行["时间"], "对话·旧记录", 行["人格id"], 行["对话id"], 统计.get("模型", ""),
+                             统计.get("输入token") or 0, 统计.get("token") or 0, round(用时, 2)))
 
     def _执行(self, sql, 参数=()):
         with self._锁:
@@ -425,6 +453,59 @@ class 记忆库:
         if 状态 is not None:
             return self._执行("UPDATE 提醒 SET 状态=? WHERE id=?", (状态, 提醒id)).rowcount > 0
         return True
+
+
+    # ---------- 用量 ----------
+    def 记用量(self, 笔: dict):
+        self._执行("INSERT INTO 用量 (时间, 来源, 人格id, 对话id, 模型, 输入, 输出, 用时) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                   (time.time(), 笔.get("来源", "其他"), 笔.get("人格id"), 笔.get("对话id"), 笔.get("模型", ""),
+                    int(笔.get("输入") or 0), int(笔.get("输出") or 0), float(笔.get("用时") or 0)))
+
+    def 每天用量(self, 开始: float, 结束: float) -> dict[str, dict]:
+        """[开始, 结束) 之间每天（本地时间）的合计：{"2026-12-01": {输入, 输出, 次数}}"""
+        行们 = self._执行(
+            "SELECT date(时间, 'unixepoch', 'localtime') 日, SUM(输入) 输入, SUM(输出) 输出, COUNT(*) 次数"
+            " FROM 用量 WHERE 时间>=? AND 时间<? GROUP BY 日", (开始, 结束)).fetchall()
+        return {行["日"]: {"输入": 行["输入"], "输出": 行["输出"], "次数": 行["次数"]} for 行 in 行们}
+
+    def 用量合计(self, 开始: float, 结束: float) -> dict:
+        行 = self._执行("SELECT COALESCE(SUM(输入),0) 输入, COALESCE(SUM(输出),0) 输出, COUNT(*) 次数"
+                       " FROM 用量 WHERE 时间>=? AND 时间<?", (开始, 结束)).fetchone()
+        return dict(行)
+
+    def 用量年份(self) -> list[int]:
+        行 = self._执行("SELECT MIN(时间) 最早 FROM 用量").fetchone()
+        今年 = time.localtime().tm_year
+        最早 = time.localtime(行["最早"]).tm_year if 行["最早"] else 今年
+        return list(range(今年, 最早 - 1, -1))
+
+    def 分段用量(self, 开始: float, 结束: float, 格式: str) -> dict[str, dict]:
+        """按 strftime 格式分段合计（本地时间）：'%H' 按小时、'%Y-%m-%d' 按天、'%Y-%m' 按月、'%Y' 按年。"""
+        行们 = self._执行(
+            f"SELECT strftime('{格式}', 时间, 'unixepoch', 'localtime') 段, SUM(输入) 输入, SUM(输出) 输出, COUNT(*) 次数"
+            " FROM 用量 WHERE 时间>=? AND 时间<? GROUP BY 段", (开始, 结束)).fetchall()
+        return {行["段"]: {"输入": 行["输入"], "输出": 行["输出"], "次数": 行["次数"]} for 行 in 行们}
+
+    def 区间用量(self, 开始: float, 结束: float, 格式: str = "%H", 要调用: bool = True) -> dict:
+        """一段时间的明细：合计、分段（日看小时、月看天、年看月）、按来源、按人格、每次调用（只有看一天时才要）。"""
+        条件 = ("FROM 用量 WHERE 时间>=? AND 时间<?", (开始, 结束))
+        分组 = lambda 列: [dict(行) for 行 in self._执行(  # noqa: E731
+            f"SELECT {列} 键, SUM(输入) 输入, SUM(输出) 输出, COUNT(*) 次数 " + 条件[0]
+            + f" GROUP BY {列} ORDER BY SUM(输入)+SUM(输出) DESC", 条件[1]).fetchall()]
+        调用 = [dict(行) for 行 in self._执行(
+            "SELECT 用量.*, 对话.标题 对话标题 FROM 用量 LEFT JOIN 对话 ON 对话.id = 用量.对话id"
+            " WHERE 用量.时间>=? AND 用量.时间<? ORDER BY 用量.时间 DESC LIMIT 500", (开始, 结束)).fetchall()] if 要调用 else []
+        for 项 in 调用:
+            if 项["对话id"] and not 项["对话标题"]:
+                项["对话标题"] = self._备用标题(项["对话id"])
+        合计 = self.用量合计(开始, 结束)
+        生成 = self._执行("SELECT COALESCE(SUM(输出),0) 出, COALESCE(SUM(用时),0) 秒 " + 条件[0] + " AND 输出>0 AND 用时>0",
+                         条件[1]).fetchone()
+        合计["速度"] = round(生成["出"] / 生成["秒"], 1) if 生成["秒"] else None
+        合计["天数"] = self._执行("SELECT COUNT(DISTINCT date(时间, 'unixepoch', 'localtime')) 天 " + 条件[0],
+                                 条件[1]).fetchone()["天"]
+        return {"合计": 合计, "分段": self.分段用量(开始, 结束, 格式), "按来源": 分组("来源"), "按人格": 分组("人格id"),
+                "调用": 调用}
 
 
 _人格可改 = {"名字", "颜色", "简介", "人设", "积木", "深度思考", "温度", "内置", "排序", "结构"}

@@ -4,6 +4,11 @@
 - 你在它里面登录过的网站，管家之后就能用这个登录状态；管家不碰密码
 - Playwright 跑在独立线程里（Windows 上它需要 Proactor 事件循环），对外提供 async 接口
 - 闲置 10 分钟自动关掉浏览器，省内存
+
+用 Electron 外壳时（desktop.py 设了环境变量 XGJ_BROWSER_CDP），不再自己开 Edge，
+而是通过 CDP 接上外壳里内嵌的那个浏览器（「工作 → 浏览器」里你看到的那一页）：
+- 只有一个标签页（Electron 不支持从外面开新标签），打开网址都在这一页里跳转
+- 登录状态存在 数据 文件夹下的 electron 里
 """
 import asyncio
 import threading
@@ -15,6 +20,27 @@ from . import 工作区
 from .配置 import 读设置
 
 闲置关闭秒数 = 600
+
+
+def _问外壳(命令: str) -> dict:
+    """给 Electron 外壳的命令口发命令（端口和口令由 desktop.py 放在环境变量 XGJ_SHELL_CMD 里）。"""
+    import json
+    import os
+    import urllib.request
+    端口, _, 口令 = os.environ.get("XGJ_SHELL_CMD", "").partition(":")
+    if not 端口.isdigit():
+        raise RuntimeError("桌面外壳还没启动好，过几秒再试")
+    打开器 = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    请求 = urllib.request.Request(f"http://127.0.0.1:{端口}/{命令}?token={口令}", method="POST")
+    with 打开器.open(请求, timeout=10) as 回应:
+        return json.loads(回应.read().decode("utf-8"))
+
+
+def 外壳CDP端口() -> str | None:
+    """在 Electron 外壳里运行时，内嵌浏览器的 CDP 端口；否则 None（用自己开的 Edge）。"""
+    import os
+    端口 = os.environ.get("XGJ_BROWSER_CDP", "")
+    return 端口 if 端口.isdigit() else None
 
 
 def _普通Edge身份() -> str:
@@ -48,6 +74,8 @@ class _浏览器线程:
         self._观众: set[Callable] = set()
         self._直播页 = None
         self._直播会话 = None
+        self._外壳 = None      # Electron 模式：connect_over_cdp 得到的浏览器
+        self._外壳页 = None    # Electron 模式：内嵌的那一页
 
     def _确保线程(self):
         if self._线程 and self._线程.is_alive():
@@ -73,6 +101,13 @@ class _浏览器线程:
                 await self._关闭()
 
     async def _关闭(self):
+        if self._外壳 is not None:  # Electron 模式：只断开连接，浏览器本身是外壳的，不能关
+            try:
+                await self._pw.stop()
+            except Exception:  # noqa: BLE001
+                pass
+            self._上下文 = self._pw = self._外壳 = self._外壳页 = None
+            return
         try:
             if self._上下文:
                 await self._上下文.close()
@@ -92,6 +127,8 @@ class _浏览器线程:
         资料 = 工作区.根() / "浏览器资料"
         资料.mkdir(exist_ok=True)
         self._pw = await async_playwright().start()
+        if 外壳CDP端口():
+            return await self._接外壳()
         try:
             self._上下文 = await self._启动(资料, 设置)
         except Exception as 错误:
@@ -105,6 +142,41 @@ class _浏览器线程:
         self._上下文.on("page", lambda 页: asyncio.ensure_future(self._换直播页(页)) if self._观众 else None)
         return self._上下文
 
+    async def _接外壳(self):
+        try:
+            self._外壳 = await self._pw.chromium.connect_over_cdp(f"http://127.0.0.1:{外壳CDP端口()}", timeout=15000)
+            页 = await self._找外壳页()
+        except Exception:
+            await self._关闭()
+            raise
+        self._外壳.on("disconnected", lambda *_: setattr(self, "_上下文", None))
+        self._上下文 = 页.context
+        return self._上下文
+
+    async def _找外壳页(self):
+        """外壳里有好几个标签，管家只用标着「管家」的那个：先问外壳它的 CDP targetId（没有的话外壳会新开一个），
+        再在 Playwright 的页面里找 targetId 对得上的那一页。"""
+        目标 = (await asyncio.to_thread(_问外壳, "butler-tab"))["targetId"]
+        if not hasattr(self, "_页编号"):
+            self._页编号 = {}  # Page → targetId（查过的记下来）
+        for _ in range(40):  # 刚开的标签要等一会儿才出现在 Playwright 里
+            for 上下文 in self._外壳.contexts:
+                for 页 in 上下文.pages:
+                    if 页.is_closed():
+                        continue
+                    if 页 not in self._页编号:
+                        try:
+                            会话 = await 上下文.new_cdp_session(页)
+                            self._页编号[页] = (await 会话.send("Target.getTargetInfo"))["targetInfo"]["targetId"]
+                            await 会话.detach()
+                        except Exception:  # noqa: BLE001  页面正在跳转或刚关掉
+                            continue
+                    if self._页编号[页] == 目标:
+                        self._外壳页 = 页
+                        return 页
+            await asyncio.sleep(0.2)
+        raise RuntimeError("没找到桌面窗口里管家用的标签页（外壳可能还没启动好），过几秒再试")
+
     async def _启动(self, 资料, 设置):
         return await self._pw.chromium.launch_persistent_context(
             user_data_dir=str(资料), channel="msedge",
@@ -116,6 +188,8 @@ class _浏览器线程:
 
     # ---------- 工作页：打开网页、点击、输入、截当前页 都在这同一个标签页上 ----------
     async def 工作页(self, 上下文):
+        if self._外壳 is not None:  # 每次都问一下：主人可能换了管家标签，或者把它关了
+            return await self._找外壳页()
         页 = getattr(self, "_工作页", None)
         if 页 is None or 页.is_closed():
             页 = await 上下文.new_page()
@@ -281,8 +355,24 @@ async def 等稳定(页, 最长毫秒: int = 8000):
         pass
 
 
+def 是外壳页(页) -> bool:
+    return 页 is not None and 页 is 浏览器._外壳页
+
+
+async def 关页(页):
+    """用完关掉 新页面 开的标签页；Electron 模式下那是唯一的内嵌页，不关。"""
+    if 是外壳页(页):
+        return
+    await 页.close()
+
+
 async def 新页面(上下文, 网址: str):
-    """开一个新标签页打开网址（截网页、读网页指定了网址时用，用完就关）。"""
+    """开一个新标签页打开网址（截网页、读网页指定了网址时用，用完要 关页）。
+    Electron 模式下没有新标签，直接在内嵌的那一页里打开（你在「工作 → 浏览器」里能看到）。"""
+    if 浏览器._外壳 is not None:
+        页 = await 浏览器.工作页(上下文)
+        await 去网址(页, 网址)
+        return 页
     页 = await 上下文.new_page()
     try:
         await 去网址(页, 网址)

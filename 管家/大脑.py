@@ -138,7 +138,8 @@ async def 起标题(记忆: 记忆库, 对话id: int) -> str:
     try:
         # num_ctx 必须和平时一致，否则 Ollama 会重新加载模型
         结果 = await 模型.一次对话(设置["ollama地址"], 设置["模型"], 提示,
-                                   {"num_ctx": 设置["上下文"], "temperature": 0.2, "num_predict": 24})
+                                   {"num_ctx": 设置["上下文"], "temperature": 0.2, "num_predict": 24},
+                                   用量={"来源": "起标题", "对话id": 对话id})
         标题 = _清理标题(结果) or 备用
     except 模型.模型错误:
         标题 = 备用
@@ -161,7 +162,7 @@ _催促词 = re.compile(r"我先|接下来|下一步|请稍等|稍等|我这就|
 
 
 async def 回答(记忆: 记忆库, 对话id: int, 请求确认: 确认函数, 思考: bool = False,
-             人格: dict | None = None) -> AsyncIterator[dict]:
+             人格: dict | None = None, 来源: str = "对话") -> AsyncIterator[dict]:
     """思考=True 时开启深度思考：模型先想（慢一些），再回答（更可靠）。
 
     产出事件：
@@ -191,7 +192,7 @@ async def 回答(记忆: 记忆库, 对话id: int, 请求确认: 确认函数, �
     思考过程: list[str] = []
     思考用时 = 0.0
     催促次数 = 0
-    生成数 = 生成用时 = 0
+    生成数 = 生成用时 = 输入合计 = 调用次数 = 0
     输入数 = None
 
     for 步 in range(最多步数 + 1):
@@ -201,7 +202,8 @@ async def 回答(记忆: 记忆库, 对话id: int, 请求确认: 确认函数, �
         本步思考: list[str] = []
         想开始 = None
         本步开始 = time.time()
-        async for 块 in 模型.流式对话(设置["ollama地址"], 设置["模型"], 消息, 选项, 工具=本轮工具, 思考=思考):
+        async for 块 in 模型.流式对话(设置["ollama地址"], 设置["模型"], 消息, 选项, 工具=本轮工具, 思考=思考,
+                                        用量={"来源": 来源, "人格id": 人格["id"], "对话id": 对话id}):
             内容 = 块.get("message", {})
             # 【大脑:思考】 深度思考时，模型先吐出思考过程（单独显示、单独保存，不喂回给模型）
             if 内容.get("thinking"):
@@ -222,7 +224,9 @@ async def 回答(记忆: 记忆库, 对话id: int, 请求确认: 确认函数, �
             if 块.get("done"):
                 生成数 += 块.get("eval_count", 0)
                 生成用时 += 块.get("eval_duration", 0)
-                输入数 = 输入数 or 块.get("prompt_eval_count")
+                输入合计 += 块.get("prompt_eval_count") or 0  # 每用一次积木，整段上下文都要再发一遍，所以要加起来
+                调用次数 += 1
+                输入数 = 输入数 or 块.get("prompt_eval_count")  # 第一步的输入，用来校准上下文估算
         if 想开始:  # 这一步只想不说（比如想完直接调用工具）
             思考用时 += time.time() - 想开始
         if 思考过程 and not 思考过程[-1].endswith("\n"):
@@ -312,7 +316,8 @@ async def 回答(记忆: 记忆库, 对话id: int, 请求确认: 确认函数, �
                     "比例": 上下文明细["比例"], "需要压缩": 上下文.需要压缩(上下文明细, 设置)}, "统计": {
         "速度": round(生成数 / (生成用时 / 1e9), 1) if 生成用时 else None,
         "token": 生成数,
-        "输入token": 输入数,
+        "输入token": 输入合计 or 输入数,
+        "步数": 调用次数,
         "用时": round(time.time() - 开始, 1),
         "思考用时": round(思考用时, 1) if 思考过程 else None,
         "模型": 设置["模型"],

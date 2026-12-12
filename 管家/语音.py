@@ -78,7 +78,7 @@ async def 转文字(数据: np.ndarray) -> str:
         文字 = await 模型.一次对话(
             设置["ollama地址"], 设置["模型"],
             [{"role": "user", "content": 转写提示, "images": [base64.b64encode(_wav字节(段)).decode()]}],
-            {"num_ctx": 设置["上下文"], "temperature": 0})
+            {"num_ctx": 设置["上下文"], "temperature": 0}, 用量={"来源": "语音转文字"})
         文字 = 文字.strip().strip('"“”「」').strip()
         if 文字 and "没有听到说话" not in 文字:
             结果.append(文字)

@@ -110,5 +110,6 @@ async def 看图(问题: str, 图片: str = "", 上下文: 上下文 = None):
         设置["ollama地址"], 设置["模型"],
         [{"role": "user", "content": 问题 + "\n请只根据图片内容回答，看不清或没有的就说不确定，不要编。",
           "images": [base64.b64encode(缓冲.getvalue()).decode()]}],
-        {"num_ctx": 设置["上下文"], "temperature": 0.2})
+        {"num_ctx": 设置["上下文"], "temperature": 0.2},
+        用量={"来源": "积木·看图", "人格id": 上下文.人格id, "对话id": 上下文.对话id})
     return {"图片": str(路径), "回答": 回答.strip()}

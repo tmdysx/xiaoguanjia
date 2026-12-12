@@ -298,19 +298,25 @@ function 当前工具区() {
 /* ---------- 附上作品（从"作品"模块交过来的） ---------- */
 let 附带作品 = [];
 let 最后发送 = "";
-function 附上作品(路径, 名字) {
-  if (!附带作品.some((w) => w.路径 === 路径)) 附带作品.push({ 路径, 名字 });
+/* 额外：{ 缩略: 图片网址, 识别中: true, 说明: "318 字" }（工作里截图用）。返回这一项，之后可以改它再 画附带作品() */
+function 附上作品(路径, 名字, 额外 = {}) {
+  let 项 = 路径 && 附带作品.find((w) => w.路径 === 路径);
+  if (!项) { 项 = { 路径, 名字, ...额外 }; 附带作品.push(项); }
   画附带作品();
+  return 项;
 }
 function 画附带作品() {
   const 区 = $("附带作品");
   区.innerHTML = "";
   附带作品.forEach((w, i) => {
     const 签 = document.createElement("span");
-    签.className = "签"; 签.title = w.路径;
-    签.innerHTML = '<span>📎</span><span class="名"></span><button type="button" title="不附了">×</button>';
+    签.className = "签" + (w.识别中 ? " 识别中" : ""); 签.title = w.路径 || "";
+    签.innerHTML = (w.缩略 ? '<img class="缩" alt="">' : "<span>📎</span>")
+      + '<span class="名"></span><span class="弱 说明"></span><button type="button" title="不附了">×</button>';
+    if (w.缩略) 签.querySelector("img").src = w.缩略;
     签.querySelector(".名").textContent = w.名字;
-    签.querySelector("button").onclick = () => { 附带作品.splice(i, 1); 画附带作品(); };
+    签.querySelector(".说明").textContent = w.识别中 ? "识别文字…" : (w.说明 || "");
+    签.querySelector("button").onclick = () => { 附带作品.splice(附带作品.indexOf(w), 1); 画附带作品(); };
     区.appendChild(签);
   });
 }
@@ -371,8 +377,9 @@ function 加消息(角色, 内容, { 图片 = [], 统计 = null, 工具 = [], �
       行.appendChild(图区);
     }
     // 附上的作品内容很长，只显示一行"📎 文件名"
-    const [正文字, ...附件们] = 内容.split(/\n\n【附上的作品】/);
-    气泡.textContent = 正文字;
+    // 没打字只发附件时，内容直接以【附上的作品】开头（前面没有空行）
+    const [正文字, ...附件们] = 内容.split(/(?:^|\n\n)【附上的作品】/);
+    气泡.textContent = 正文字 || (附件们.length ? "请看附上的内容" : "");
     for (const 附 of 附件们) {
       const 签 = document.createElement("div");
       签.className = "弱"; 签.style.marginTop = "4px";
@@ -412,7 +419,10 @@ function 统计元素(统计) {
   const d = document.createElement("div");
   d.className = "统计";
   d.textContent = 统计.已停止 ? "已停止"
-    : [统计.速度 && `${统计.速度} token/秒`, 统计.用时 && `${统计.用时} 秒`, 统计.思考用时 && `其中思考 ${统计.思考用时} 秒`].filter(Boolean).join(" · ");
+    : [统计.输入token && `输入 ${统计.输入token.toLocaleString()}`, 统计.token && `输出 ${统计.token.toLocaleString()}`,
+      统计.步数 > 1 && `${统计.步数} 步`,
+      统计.速度 && `${统计.速度} token/秒`, 统计.用时 && `${统计.用时} 秒`, 统计.思考用时 && `其中思考 ${统计.思考用时} 秒`].filter(Boolean).join(" · ");
+  if (统计.输入token) d.title = "输入：这次读进去的 token（用了积木会读好几遍，都算上）\n输出：这次生成的 token";
   return d;
 }
 
@@ -569,9 +579,10 @@ function 发送() {
   const 文字 = 文字框.value.trim();
   if (!文字 && !待发图片.length && !附带作品.length) return;
   if (!ws || ws.readyState !== WebSocket.OPEN) { alert("还没连上管家，请稍等几秒"); return; }
+  if (附带作品.some((w) => w.识别中)) { alert("截图还在识别文字，稍等一下再发"); return; }
   最后发送 = 文字;
   const 附 = 附带作品.map((w) => `\n\n【附上的作品】${w.名字}`).join("");
-  加消息("user", (文字 || "请看这张图") + 附, { 图片: 待发图片 });
+  加消息("user", (文字 || (待发图片.length ? "请看这张图" : "")) + 附, { 图片: 待发图片 });
   ws.send(JSON.stringify({ 类型: "发送", 对话id: 当前对话id, 文字, 图片: 待发图片, 思考: 深度思考, 人格id: 当前人格id,
     作品: 附带作品.map((w) => w.路径) }));
   文字框.value = ""; 调整高度();
@@ -852,7 +863,7 @@ async function 刷新状态() {
   }
 }
 
-/* ---------- 模块切换（对话 / 工作 / 人格 / 大脑 / 记忆 / 作品） ---------- */
+/* ---------- 模块切换（对话 / 工作 / 人格 / 大脑 / 记忆 / 作品 / 用量） ---------- */
 const 模块们 = {};  // 其他模块的 js 在这里登记 { 进入() }
 let 当前模块 = "对话";
 function 切模块(名) {
@@ -867,7 +878,7 @@ function 切模块(名) {
 }
 document.querySelectorAll(".模块钮").forEach((b) => { b.onclick = () => 切模块(b.dataset.模块); });
 document.addEventListener("keydown", (e) => {
-  const 序 = ["对话", "工作", "人格", "大脑", "记忆", "作品"][Number(e.key) - 1];
+  const 序 = ["对话", "工作", "人格", "大脑", "记忆", "作品", "用量"][Number(e.key) - 1];
   if (e.ctrlKey && 序) { e.preventDefault(); 切模块(序); }
 });
 window.addEventListener("load", () => 切模块(存.取("模块") || "对话"));

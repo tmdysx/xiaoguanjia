@@ -1,4 +1,8 @@
-"""桌面版入口：原生窗口（WebView2）+ 托盘常驻。
+"""桌面版入口：原生窗口 + 托盘常驻。
+
+窗口有两种外壳（设置.yaml 的 桌面外壳）：
+- electron（默认）：桌面壳\\main.js，「工作 → 浏览器」里嵌着真浏览器，管家通过 CDP 操作同一页
+- pywebview：旧外壳（WebView2），浏览器是后台 Edge + 实时画面
 
 - 点窗口右上角 ✕：缩到托盘，管家继续在后台运行
 - 托盘图标：单击打开窗口；右键菜单可以退出
@@ -32,6 +36,7 @@ from 管家 import 服务  # noqa: E402
 from 管家.配置 import 读设置  # noqa: E402
 
 图标文件 = 根目录 / "界面" / "icon.ico"
+Electron程序 = 根目录 / "桌面壳" / "node_modules" / "electron" / "dist" / "electron.exe"
 互斥锁名 = "Local\\XiaoGuanJia_SingleInstance"
 应用身份 = "XiaoGuanJia.Butler.Desktop"
 
@@ -99,6 +104,7 @@ class 桌面管家:
 
     # ---------- 窗口 ----------
     def 显示(self):
+        self.给外壳("show")
         if self.窗口:
             self.窗口.show()
             self.窗口.restore()
@@ -145,8 +151,74 @@ class 桌面管家:
             self.托盘.stop()
         if self.服务器:
             self.服务器.should_exit = True
+        self.给外壳("quit")
         if self.窗口:
             self.窗口.destroy()
+
+    # ---------- Electron 外壳 ----------
+    def 用Electron(self) -> bool:
+        if str(self.设置.get("桌面外壳", "electron")).lower() != "electron":
+            return False
+        if not Electron程序.exists():
+            print("[外壳] 没找到 桌面壳\\node_modules\\electron，退回 pywebview（在 桌面壳 文件夹里 npm install 后就能用新外壳）")
+            return False
+        return True
+
+    def 运行Electron(self, 图: Image.Image):
+        import socket
+        import subprocess
+        with socket.socket() as s:  # 找一个空闲端口给内嵌浏览器的 CDP 用（只监听本机）
+            s.bind(("127.0.0.1", 0))
+            cdp端口 = s.getsockname()[1]
+        os.environ["XGJ_BROWSER_CDP"] = str(cdp端口)  # 管家/浏览器.py 据此改成接 Electron 里的浏览器
+        环境 = dict(os.environ)
+        环境.pop("ELECTRON_RUN_AS_NODE", None)
+        self.外壳 = subprocess.Popen(
+            [str(Electron程序), str(根目录 / "桌面壳"), f"--url={self.网址}", f"--cdp={cdp端口}",
+             f"--data={日志目录 / 'electron'}", f"--icon={图标文件}", f"--parent={os.getpid()}"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            env=环境, cwd=str(根目录), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.启动托盘(图)
+        import json
+        for 行 in iter(self.外壳.stdout.readline, b""):
+            文字 = 行.decode("utf-8", "replace").strip()
+            try:
+                内容 = json.loads(文字)
+                事件 = 内容.get("事件")
+            except (ValueError, AttributeError):
+                if 文字 and "DevTools listening" not in 文字:
+                    print(f"[外壳] {文字}")
+                continue
+            if 事件 == "就绪":
+                self.外壳命令口 = (内容.get("命令端口"), 内容.get("口令"))
+                os.environ["XGJ_SHELL_CMD"] = f"{内容.get('命令端口')}:{内容.get('口令')}"  # 浏览器.py 用来问管家标签
+            elif 事件 == "已隐藏":
+                self.提示托盘()
+            elif 事件 == "浏览器崩溃":
+                print(f"[外壳] 内嵌浏览器崩溃：{文字}")
+        self.外壳.wait()
+        if not self.真退出:  # 外壳自己退了（崩溃或被关掉）：整个管家一起退
+            print(f"[外壳] Electron 退出了，退出码 {self.外壳.returncode}")
+            self.退出()
+
+    def 给外壳(self, 命令: str):
+        外壳 = getattr(self, "外壳", None)
+        端口, 口令 = getattr(self, "外壳命令口", (None, None))
+        if not (外壳 and 外壳.poll() is None and 端口):
+            return
+        try:
+            打开器 = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            打开器.open(urllib.request.Request(f"http://127.0.0.1:{端口}/{命令}?token={口令}", method="POST"), timeout=3)
+        except OSError:
+            pass
+
+    def 提示托盘(self):
+        if not self.提示过托盘 and self.托盘:
+            self.提示过托盘 = True
+            try:
+                self.托盘.notify("管家还在后台待命，单击托盘图标可以再打开。", "小管家")
+            except Exception:  # noqa: BLE001  某些系统不支持气泡通知
+                pass
 
     # ---------- 主流程 ----------
     def 运行(self):
@@ -155,11 +227,15 @@ class 桌面管家:
             return
         启动ollama(self.设置["ollama地址"])
         服务.显示窗口 = self.显示  # 必须在后端启动前设置，后端据此判断"桌面版"，不去开浏览器
+        electron = self.用Electron()
         if not self.启动后端():
             ctypes.windll.user32.MessageBoxW(
                 None, f"管家后台没能启动，可能是端口 {self.端口} 被占用了。\n详情见 数据\\日志.txt", "小管家", 0x10)
             return
         图 = 画图标()
+        if electron:
+            self.运行Electron(图)
+            return
         self.窗口 = webview.create_window(
             "小管家", self.网址, width=1180, height=780, min_size=(720, 480),
             background_color="#F7F6F3", text_select=True)

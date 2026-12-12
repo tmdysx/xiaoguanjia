@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作页样品</title>
+<style>
+:root {
+  --底: #f7f6f3; --面: #ffffff; --侧: #f0efea; --字: #1f1e1c; --弱字: #6b6a66; --更弱: #9a9893;
+  --线: #e2e0da; --强调: #2f6fd1; --强调底: #e6effb; --强调字: #1a4f9c; --悬停: #e6e4de; --选中: #dedcd5;
+  --成功: #2e8b57; --警告: #b7791f;
+  font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --底: #1c1c1b; --面: #242423; --侧: #20201f; --字: #ecebe7; --弱字: #a8a7a2; --更弱: #7d7c78;
+    --线: #3a3937; --强调: #6ea2ef; --强调底: #22344f; --强调字: #b9d3f7; --悬停: #2c2c2a; --选中: #353533;
+    --成功: #5cc08a; --警告: #e0a84a;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--底); color: var(--字); font-size: 14px; overflow: hidden; }
+button { font: inherit; color: inherit; }
+.弱 { color: var(--弱字); font-size: 12px; }
+[hidden] { display: none !important; }
+
+.整体 { display: grid; grid-template-columns: 64px var(--左宽, 380px) 6px minmax(0, 1fr); height: 100vh; }
+
+/* 模块栏 */
+.模块栏 { background: var(--侧); border-right: 1px solid var(--线); display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 4px; }
+.徽 { width: 38px; height: 38px; border-radius: 10px; background: #2f6b4f; color: #fff; display: grid; place-items: center; font-weight: 700; margin-bottom: 8px; }
+.模块钮 { width: 52px; padding: 6px 0; border: 0; background: none; border-radius: 10px; font-size: 11px; color: var(--弱字); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.模块钮 .符 { font-size: 17px; }
+.模块钮.当前 { background: var(--面); color: var(--字); box-shadow: 0 0 0 1px var(--线); }
+
+/* 左栏 */
+.左 { display: flex; flex-direction: column; min-height: 0; background: var(--底); }
+.左头 { padding: 10px 12px 8px; border-bottom: 1px solid var(--线); display: flex; flex-direction: column; gap: 8px; }
+.行 { display: flex; align-items: center; gap: 8px; }
+.标题 { font-weight: 600; font-size: 15px; }
+.分页 { display: flex; gap: 4px; margin-left: auto; align-items: center; }
+.分页 button { border: 1px solid var(--线); background: var(--面); border-radius: 7px; padding: 3px 9px; font-size: 12px; cursor: pointer; color: var(--弱字); }
+.分页 button.当前 { color: var(--字); border-color: var(--更弱); font-weight: 600; }
+.分页 .齿轮 { border: 0; background: none; padding: 3px 5px; font-size: 14px; color: var(--更弱); }
+.分页 .齿轮:hover { color: var(--字); }
+.任务条 { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--线); border-radius: 8px; background: var(--面); font-size: 13px; cursor: pointer; position: relative; }
+.任务条:hover { border-color: var(--更弱); }
+.点 { width: 8px; height: 8px; border-radius: 50%; background: var(--成功); flex: none; }
+.点.闲 { background: var(--更弱); }
+.任务条 .名 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.下拉 { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--面); border: 1px solid var(--线); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 4px; z-index: 8; }
+.下拉 .项 { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.下拉 .项:hover { background: var(--悬停); }
+.下拉 .项 .弱 { margin-left: auto; }
+
+.页区 { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.滚 { flex: 1; overflow-y: auto; padding: 12px; }
+.小标题 { font-size: 11px; color: var(--更弱); margin: 14px 2px 6px; display: flex; align-items: center; gap: 6px; }
+.小标题:first-child { margin-top: 0; }
+.小标题 .加 { margin-left: auto; border: 0; background: none; color: var(--强调); cursor: pointer; font-size: 12px; }
+.说明框 { font-size: 12px; color: var(--弱字); background: var(--侧); border-radius: 8px; padding: 8px 10px; line-height: 1.7; }
+
+/* 对话 */
+.消息区 { flex: 1; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+.消息 { display: flex; gap: 8px; }
+.消息.用户 { flex-direction: column; align-items: flex-end; }
+.头像 { width: 24px; height: 24px; border-radius: 50%; background: var(--强调底); color: var(--强调字); display: grid; place-items: center; font-size: 12px; font-weight: 600; flex: none; margin-top: 2px; }
+.气泡 { line-height: 1.7; min-width: 0; }
+.用户 .气泡 { background: var(--强调底); color: var(--强调字); padding: 7px 11px; border-radius: 14px; max-width: 88%; }
+.截图卡 { width: 260px; max-width: 100%; border: 1px solid var(--线); border-radius: 10px; background: var(--面); overflow: hidden; }
+.截图卡 .缩略 { height: 120px; background: #fff; border-bottom: 1px solid var(--线); position: relative; overflow: hidden; }
+.截图卡 .信息 { padding: 7px 10px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.截图卡 .来源 { color: var(--弱字); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.截图卡 .按钮行 { display: flex; gap: 6px; margin-top: 4px; }
+.小钮 { border: 1px solid var(--线); background: var(--面); border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
+.小钮:hover { border-color: var(--更弱); }
+.小钮.主 { background: var(--强调); color: #fff; border-color: var(--强调); }
+.转圈 { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--线); border-top-color: var(--强调); border-radius: 50%; animation: 转 .8s linear infinite; vertical-align: -1px; }
+@keyframes 转 { to { transform: rotate(360deg); } }
+.识别文字 { font-size: 12px; color: var(--弱字); background: var(--侧); border-radius: 6px; padding: 0 8px; line-height: 1.6; max-height: 0; overflow: hidden; transition: max-height .2s, padding .2s; }
+.识别文字.开 { max-height: 160px; overflow-y: auto; padding: 6px 8px; }
+.流程卡 { border: 1px solid var(--线); border-radius: 10px; background: var(--面); padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 6px; max-width: 300px; }
+.步骤进度 { display: flex; flex-direction: column; gap: 3px; }
+.步骤进度 .步 { display: flex; gap: 6px; align-items: center; color: var(--弱字); }
+.步骤进度 .步.好 { color: var(--成功); }
+.步骤进度 .步.在 { color: var(--字); font-weight: 600; }
+
+.输入区 { border-top: 1px solid var(--线); padding: 8px 10px 10px; }
+.附件行 { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; min-height: 0; }
+.附件 { display: flex; align-items: center; gap: 6px; border: 1px solid var(--线); background: var(--面); border-radius: 8px; padding: 3px 6px 3px 3px; font-size: 12px; animation: 进 .25s ease-out; }
+.附件 .图 { width: 40px; height: 28px; border-radius: 4px; background: #fff; border: 1px solid var(--线); overflow: hidden; position: relative; }
+.叉 { border: 0; background: none; cursor: pointer; color: var(--更弱); padding: 0 2px; }
+@keyframes 进 { from { transform: translateY(6px); opacity: 0; } }
+.输入框 { display: flex; gap: 6px; align-items: flex-end; border: 1px solid var(--线); border-radius: 12px; background: var(--面); padding: 6px 6px 6px 10px; }
+.输入框 textarea { flex: 1; border: 0; outline: none; resize: none; background: none; font: inherit; color: var(--字); height: 44px; line-height: 1.5; }
+.发送 { border: 0; background: var(--强调); color: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.快捷 { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+.快捷 button { border: 1px solid var(--线); background: var(--面); border-radius: 12px; padding: 1px 9px; font-size: 12px; color: var(--弱字); cursor: pointer; }
+.快捷 button:hover { color: var(--字); border-color: var(--更弱); }
+.快捷 .编辑 { border-style: dashed; }
+
+/* 收藏 */
+.固定格 { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.固定 { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 4px 8px; border: 1px solid var(--线); border-radius: 10px; background: var(--面); cursor: pointer; font-size: 12px; position: relative; }
+.固定:hover { border-color: var(--更弱); }
+.固定 .标 { width: 28px; height: 28px; border-radius: 8px; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.固定 .开着 { position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--成功); }
+.夹 { border: 1px solid var(--线); border-radius: 10px; background: var(--面); margin-bottom: 8px; overflow: hidden; }
+.夹头 { display: flex; align-items: center; gap: 6px; padding: 7px 10px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.夹头 .弱 { margin-left: auto; font-weight: 400; }
+.夹 .书签 { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 26px; font-size: 13px; cursor: pointer; border-top: 1px solid var(--线); }
+.夹 .书签:hover { background: var(--悬停); }
+.夹 .书签 .网 { margin-left: auto; font-size: 11px; color: var(--更弱); max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.小图标 { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+
+/* 任务 */
+.任务项 { border: 1px solid var(--线); border-radius: 10px; background: var(--面); padding: 9px 11px; margin-bottom: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; }
+.任务项:hover { border-color: var(--更弱); }
+.任务项.当前 { border-color: var(--强调); box-shadow: 0 0 0 1px var(--强调); }
+.任务项 .头 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.任务项 .头 .弱 { margin-left: auto; font-weight: 400; }
+.标签串 { display: flex; gap: 4px; flex-wrap: wrap; }
+.标签串 span { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--弱字); background: var(--侧); border-radius: 5px; padding: 1px 6px; }
+.模板 { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px dashed var(--线); border-radius: 10px; margin-bottom: 6px; cursor: pointer; font-size: 13px; }
+.模板:hover { border-color: var(--强调); background: var(--强调底); }
+.模板 .弱 { margin-left: auto; }
+
+/* 流程 */
+.流程项 { border: 1px solid var(--线); border-radius: 10px; background: var(--面); padding: 9px 11px; margin-bottom: 8px; }
+.流程项 .头 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 7px; }
+.流程项 .头 label { margin-left: auto; font-weight: 400; font-size: 12px; color: var(--弱字); display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.步骤串 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.积木 { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--强调底); color: var(--强调字); }
+.积木 .叉 { font-size: 11px; padding: 0; color: inherit; opacity: .6; }
+.箭 { color: var(--更弱); font-size: 12px; }
+.加积木 { border: 1px dashed var(--线); background: none; border-radius: 6px; padding: 2px 8px; font-size: 12px; color: var(--弱字); cursor: pointer; position: relative; }
+.积木盒 { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; padding: 8px; background: var(--侧); border-radius: 8px; }
+.积木盒 button { border: 1px solid var(--线); background: var(--面); border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
+.积木盒 button:hover { border-color: var(--强调); }
+
+/* 自定义弹窗 */
+.遮罩 { position: fixed; inset: 0; background: rgba(0,0,0,.28); display: grid; place-items: center; z-index: 40; }
+.弹窗 { width: 360px; max-width: calc(100vw - 32px); background: var(--面); border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.2); padding: 16px; }
+.弹窗 h3 { margin: 0 0 4px; font-size: 15px; }
+.可拖 { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--线); border-radius: 8px; margin-top: 6px; background: var(--底); cursor: grab; font-size: 13px; }
+.可拖.拖中 { opacity: .4; }
+.可拖 .把 { color: var(--更弱); }
+.可拖 input { margin-left: auto; }
+.弹窗 .底 { display: flex; justify-content: flex-end; gap: 6px; margin-top: 14px; }
+
+.拖把 { cursor: col-resize; border-left: 1px solid var(--线); }
+.拖把:hover { background: var(--悬停); }
+
+/* 右：浏览器 */
+.右 { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--侧); }
+.标签栏 { display: flex; align-items: flex-end; gap: 2px; padding: 6px 8px 0; min-width: 0; }
+.标签 { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px 0 10px; border-radius: 8px 8px 0 0; font-size: 12px; color: var(--弱字); cursor: pointer; min-width: 0; flex: 0 1 190px; }
+.标签:hover { background: var(--悬停); }
+.标签.当前 { background: var(--面); color: var(--字); box-shadow: 0 -1px 0 var(--线), 1px 0 0 var(--线), -1px 0 0 var(--线); }
+.标签.钉 { flex: none; padding: 0 9px; }
+.标签 .名 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.标签 .叉 { border-radius: 4px; width: 18px; height: 18px; line-height: 16px; flex: none; }
+.标签 .叉:hover { background: var(--选中); color: var(--字); }
+.管家在用 { font-size: 10px; color: var(--强调字); background: var(--强调底); border-radius: 4px; padding: 0 4px; flex: none; }
+.钉分隔 { width: 1px; height: 18px; background: var(--线); margin: 0 4px 7px; flex: none; }
+.任务标 { flex: none; display: flex; align-items: center; gap: 5px; height: 26px; margin: 0 6px 3px 0; padding: 0 8px; border-radius: 13px; background: var(--强调底); color: var(--强调字); font-size: 12px; cursor: pointer; max-width: 160px; }
+.任务标 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.栏钮 { border: 0; background: none; height: 28px; min-width: 28px; border-radius: 6px; cursor: pointer; color: var(--弱字); font-size: 13px; margin-bottom: 2px; flex: none; }
+.栏钮:hover { background: var(--悬停); }
+.空 { flex: 1; }
+.全部菜单 { position: absolute; right: 8px; top: 40px; width: 320px; background: var(--面); border: 1px solid var(--线); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.14); padding: 8px; z-index: 9; }
+.全部菜单 input { width: 100%; height: 30px; border: 1px solid var(--线); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 13px; background: var(--底); color: var(--字); outline: none; }
+.全部菜单 .组 { font-size: 11px; color: var(--更弱); margin: 8px 4px 2px; }
+.全部菜单 .项 { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.全部菜单 .项:hover { background: var(--悬停); }
+.全部菜单 .项 .名 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.全部菜单 .底 { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--线); flex-wrap: wrap; }
+
+.工具栏 { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--面); border-bottom: 1px solid var(--线); position: relative; }
+.圆钮 { width: 30px; height: 30px; border: 0; background: none; border-radius: 6px; cursor: pointer; color: var(--弱字); font-size: 15px; flex: none; }
+.圆钮:hover { background: var(--悬停); color: var(--字); }
+.圆钮.亮 { color: #e0a800; }
+.地址包 { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; }
+.地址 { width: 100%; height: 30px; border: 1px solid var(--线); border-radius: 15px; background: var(--底); padding: 0 34px 0 12px; font: inherit; font-size: 13px; color: var(--字); outline: none; }
+.地址:focus { border-color: var(--强调); background: var(--面); }
+.地址包 .圆钮 { position: absolute; right: 2px; width: 26px; height: 26px; font-size: 14px; }
+.截图组 { display: flex; position: relative; flex: none; }
+.截图钮 { display: flex; align-items: center; gap: 6px; height: 30px; border: 0; background: var(--强调); color: #fff; border-radius: 8px 0 0 8px; padding: 0 12px; cursor: pointer; font-weight: 600; }
+.截图箭 { height: 30px; border: 0; border-left: 1px solid rgba(255,255,255,.35); background: var(--强调); color: #fff; border-radius: 0 8px 8px 0; padding: 0 8px; cursor: pointer; }
+.菜单 { position: absolute; right: 0; top: 36px; background: var(--面); border: 1px solid var(--线); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 4px; width: 230px; z-index: 5; }
+.菜单 button { display: flex; width: 100%; align-items: center; gap: 8px; border: 0; background: none; padding: 7px 10px; border-radius: 6px; cursor: pointer; text-align: left; }
+.菜单 button:hover { background: var(--悬停); }
+.菜单 .键 { margin-left: auto; font-size: 11px; color: var(--更弱); }
+.菜单 hr { border: 0; border-top: 1px solid var(--线); margin: 4px 0; }
+.提示条 { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 12px; background: #fff7e0; color: #7a5a00; border-bottom: 1px solid #f0e2b0; }
+.提示条 .小钮 { background: transparent; }
+
+.画面 { flex: 1; min-height: 0; background: #fff; position: relative; overflow: hidden; }
+.页 { position: absolute; inset: 0; overflow: auto; color: #222; }
+.闪 { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 2; }
+.闪.动 { animation: 闪 .35s ease-out; }
+@keyframes 闪 { 0% { opacity: .9; } 100% { opacity: 0; } }
+.框选层 { position: absolute; inset: 0; background: rgba(0,0,0,.25); cursor: crosshair; z-index: 3; }
+.框选层 .框 { position: absolute; border: 2px solid var(--强调); box-shadow: 0 0 0 9999px rgba(0,0,0,.25); }
+.框选层 .提示 { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.7); color: #fff; padding: 4px 12px; border-radius: 12px; font-size: 12px; }
+.飞 { position: fixed; border: 2px solid var(--强调); border-radius: 6px; background: rgba(47,111,209,.12); pointer-events: none; z-index: 20; transition: all .45s cubic-bezier(.5,0,.3,1); }
+
+/* 假网页 */
+.假头 { height: 52px; color: #fff; display: flex; align-items: center; gap: 14px; padding: 0 18px; font-weight: 700; }
+.假头 .搜 { flex: 1; height: 32px; border-radius: 6px; background: #fff; color: #555; font-weight: 400; display: flex; align-items: center; padding: 0 10px; font-size: 13px; }
+.网格 { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; padding: 16px 18px; }
+.商品 { border: 1px solid #e5e5e5; border-radius: 8px; overflow: hidden; font-size: 13px; }
+.商品 .图 { height: 120px; }
+.商品 .字 { padding: 8px 10px; line-height: 1.5; }
+.商品 .价 { font-weight: 700; color: #b12704; }
+.文章 { max-width: 720px; margin: 0 auto; padding: 28px 24px; line-height: 1.9; font-size: 15px; }
+.文章 h1 { font-size: 24px; line-height: 1.4; }
+.表 { border-collapse: collapse; width: 100%; font-size: 13px; }
+.表 td, .表 th { border: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+.表 th { background: #f4f4f4; }
+.气泡 .表 td, .气泡 .表 th { border-color: var(--线); }
+.气泡 .表 th { background: var(--侧); }
+
+.注 { position: fixed; right: 14px; bottom: 14px; width: 300px; background: var(--面); border: 1px solid var(--线); border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.7; color: var(--弱字); box-shadow: 0 6px 20px rgba(0,0,0,.08); z-index: 30; }
+.注 b { color: var(--字); }
+.注 .关 { float: right; border: 0; background: none; cursor: pointer; color: var(--更弱); }
+
+@media (max-width: 760px) {
+  .整体 { grid-template-columns: 1fr; grid-template-rows: 50vh 50vh; }
+  .模块栏, .拖把, .注 { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="整体" id="整体">
+  <nav class="模块栏">
+    <div class="徽">管</div>
+    <button class="模块钮"><span class="符">◐</span>对话</button>
+    <button class="模块钮 当前"><span class="符">▤</span>工作</button>
+    <button class="模块钮"><span class="符">☺</span>人格</button>
+    <button class="模块钮"><span class="符">✣</span>大脑</button>
+    <button class="模块钮"><span class="符">✎</span>记忆</button>
+    <button class="模块钮"><span class="符">★</span>作品</button>
+  </nav>
+
+  <section class="左">
+    <div class="左头">
+      <div class="行">
+        <span class="标题">工作</span>
+        <div class="分页" id="分页"></div>
+      </div>
+      <div class="任务条" id="任务条"></div>
+    </div>
+    <div class="页区" id="页区"></div>
+  </section>
+
+  <div class="拖把" id="拖把" title="拖动调整左栏宽度"></div>
+
+  <section class="右">
+    <div class="标签栏" id="标签栏" style="position:relative"></div>
+    <div class="工具栏">
+      <button class="圆钮" title="后退">←</button>
+      <button class="圆钮" title="前进">→</button>
+      <button class="圆钮" title="刷新">↻</button>
+      <div class="地址包">
+        <input class="地址" id="地址" spellcheck="false">
+        <button class="圆钮" id="星" title="收藏这一页">☆</button>
+      </div>
+      <div class="截图组">
+        <button class="截图钮" id="截图钮" title="截当前这一屏，发到左边对话（Ctrl+Alt+S）">📷 截图</button>
+        <button class="截图箭" id="截图箭" title="更多截图方式">▾</button>
+        <div class="菜单" id="截图菜单" hidden>
+          <button data-截="这一屏">▭ 截这一屏<span class="键">Ctrl+Alt+S</span></button>
+          <button data-截="整页">⇣ 截整页（自动往下滚）</button>
+          <button data-截="框选">⌗ 框选一块区域<span class="键">Ctrl+Alt+A</span></button>
+        </div>
+      </div>
+    </div>
+    <div id="提示条位"></div>
+    <div class="画面" id="画面">
+      <div class="闪" id="闪"></div>
+    </div>
+  </section>
+</div>
+
+<div class="注" id="注">
+  <button class="关" onclick="this.parentElement.remove()">✕</button>
+  <b>第二版样品，新加的可以点着试：</b><br>
+  · <b>标签跟着任务走</b>：上面「任务条」换个任务，右边标签整组换掉<br>
+  · <b>固定标签</b>：标签栏最左边的小图标，所有任务都有、关不掉<br>
+  · <b>⋯ 全部标签</b>：搜索、一键关掉管家开的<br>
+  · 左边分页 <b>⚙</b>：自己选显示哪几页、拖动排顺序<br>
+  · <b>收藏</b>页：固定站点 + 收藏夹，点了不会重复开<br>
+  · <b>流程</b>页：积木拼流程，勾「快捷按钮」就出现在对话框下面<br>
+  · 标签超过 6 个会提示整理
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const 转义 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ================= 假网页 ================= */
+const 颜色 = ["#c9b6a0", "#3d4a5c", "#8a2f3b", "#d8d2c4", "#556b4f", "#2b2b2b", "#a3684a", "#7c8ea3"];
+const 商品们 = [
+  ["男士圆领羊毛毛衣 黑色", "$29.99", "$45.00"], ["女士V领针织开衫", "$24.49", "$39.99"], ["高领粗针毛衣 酒红", "$32.90", "$52.00"],
+  ["羊绒混纺圆领衫", "$58.00", "$89.00"], ["拉链立领毛衣 墨绿", "$27.99", "$41.00"], ["基础款黑色毛衣 2 件装", "$34.99", "$49.99"],
+];
+const 页面库 = {
+  商品: (站, 底色) => `<div class="假头" style="background:${底色}">${站}<div class="搜">sweater black friday</div>🛒</div>
+    <div class="网格">${商品们.map((p, i) => `<div class="商品"><div class="图" style="background:${颜色[i]}"></div>
+    <div class="字">${p[0]}<br><span class="价">${p[1]}</span> <s style="color:#888">${p[2]}</s></div></div>`).join("")}</div>`,
+  文章: () => `<div class="文章"><h1>2026 黑五服装折扣观察：毛衣类平均降价 31%</h1><p style="color:#888;font-size:13px">零售观察 · 2026-11-28</p>
+    <p>今年黑色星期五期间，主要电商平台的针织类服装普遍打出六到七折。</p>
+    <table class="表"><tr><th>品类</th><th>平均原价</th><th>平均折后</th><th>降幅</th></tr>
+    <tr><td>圆领毛衣</td><td>$44</td><td>$28</td><td>36%</td></tr><tr><td>开衫</td><td>$41</td><td>$27</td><td>34%</td></tr>
+    <tr><td>高领毛衣</td><td>$50</td><td>$35</td><td>30%</td></tr></table></div>`,
+  后台: (名) => `<div style="display:grid;grid-template-columns:180px 1fr;height:100%"><div style="background:#1f2a37;color:#cbd5e1;padding:16px;font-size:13px;line-height:2.4">${名}<br>· 订单<br>· 商品<br>· 数据</div>
+    <div style="padding:20px"><h2 style="margin-top:0">今日概览</h2><div style="display:flex;gap:12px">${["订单 128", "成交 ¥9,420", "退款 3"].map((x) => `<div style="flex:1;border:1px solid #eee;border-radius:8px;padding:14px;font-size:18px">${x}</div>`).join("")}</div></div></div>`,
+  空白: () => `<div style="height:100%;display:grid;place-items:center;color:#999;text-align:center;line-height:2">新标签页<br><span style="font-size:12px">在地址栏输入网址，或从左边「收藏」里点开</span></div>`,
+};
+
+/* ================= 数据 ================= */
+const 固定们 = [  // 固定标签：所有任务共用，一直在
+  { id: "p1", 名: "店铺后台", 字: "店", 色: "#1f2a37", 网址: "https://seller.example.com", 页: 页面库.后台("店铺后台") },
+  { id: "p2", 名: "翻译", 字: "译", 色: "#2f6fd1", 网址: "https://fanyi.example.com", 页: 页面库.文章() },
+];
+const 收藏夹 = [
+  { 名: "电商比价", 开: true, 项: [
+    { 名: "Amazon 搜索", 网址: "https://www.amazon.com/s?k=", 色: "#ff9900", 页: () => 页面库.商品("amazon", "#232f3e") },
+    { 名: "eBay 搜索", 网址: "https://www.ebay.com/sch/", 色: "#e53238", 页: () => 页面库.商品("ebay", "#e53238") },
+    { 名: "京东", 网址: "https://search.jd.com", 色: "#e1251b", 页: () => 页面库.商品("京东", "#e1251b") }] },
+  { 名: "资料", 开: false, 项: [
+    { 名: "黑五折扣观察", 网址: "https://news.example.com/2026-black-friday", 色: "#2f6fd1", 页: 页面库.文章 },
+    { 名: "尺码对照表", 网址: "https://size.example.com", 色: "#00a4ef", 页: 页面库.文章 }] },
+];
+let 任务们 = [
+  { id: "t1", 名: "亚马逊毛衣价格整理", 在跑: true, 截图: 3, 流程: "比价搬砖", 标签: [
+    { id: 1, 名: "Amazon.com : sweater black friday", 网址: "https://www.amazon.com/s?k=sweater+black+friday", 色: "#ff9900", 页: 页面库.商品("amazon", "#232f3e"), 管家: true },
+    { id: 2, 名: "2026 黑五服装折扣观察", 网址: "https://news.example.com/2026-black-friday", 色: "#2f6fd1", 页: 页面库.文章() },
+    { id: 3, 名: "eBay : sweater", 网址: "https://www.ebay.com/sch/sweater", 色: "#e53238", 页: 页面库.商品("ebay", "#e53238") }] },
+  { id: "t2", 名: "整理竞品店铺上新", 在跑: false, 截图: 0, 流程: "截图翻译", 标签: [
+    { id: 4, 名: "京东 - 毛衣 新品", 网址: "https://search.jd.com/?k=毛衣", 色: "#e1251b", 页: 页面库.商品("京东", "#e1251b") }] },
+];
+const 模板们 = [
+  { 名: "比价搬砖", 说: "打开 3 个电商站 → 截图 → 整理成表格" },
+  { 名: "外文资料翻译", 说: "打开网页 → 截整页 → 翻译 → 存文档" },
+  { 名: "空白任务", 说: "什么都不预设" },
+];
+let 流程们 = [
+  { 名: "整理成表格", 快捷: true, 步: ["截这一屏", "识别文字", "整理成表格"] },
+  { 名: "截图翻译", 快捷: true, 步: ["截这一屏", "识别文字", "翻译成中文"] },
+  { 名: "比价搬砖", 快捷: false, 步: ["打开收藏夹「电商比价」", "每页截整页", "识别文字", "整理成表格", "存成文档"] },
+  { 名: "存成文档", 快捷: true, 步: ["识别文字", "存成文档"] },
+];
+const 积木箱 = ["截这一屏", "截整页", "框选截图", "识别文字", "翻译成中文", "整理成表格", "提取价格", "存成文档", "打开网址", "往下滚动", "等几秒"];
+let 分页们 = [
+  { 名: "对话", 显: true }, { 名: "任务", 显: true }, { 名: "收藏", 显: true }, { 名: "流程", 显: true },
+];
+let 当前分页 = "对话", 当前任务 = "t1", 当前标签 = 1, 下个id = 10, 截图数 = 0;
+const 任务 = () => 任务们.find((t) => t.id === 当前任务);
+const 所有标签 = () => [...固定们, ...任务().标签];
+
+/* ================= 左栏：分页 ================= */
+function 画分页() {
+  $("分页").innerHTML = 分页们.filter((p) => p.显).map((p) => `<button data-页="${p.名}" class="${p.名 === 当前分页 ? "当前" : ""}">${p.名}</button>`).join("")
+    + `<button class="齿轮" id="齿轮" title="自定义：显示哪几页、什么顺序">⚙</button>`;
+  $("分页").querySelectorAll("[data-页]").forEach((b) => b.onclick = () => { 当前分页 = b.dataset.页; 画分页(); 画页区(); });
+  $("齿轮").onclick = 自定义分页;
+}
+function 自定义分页() {
+  const 遮 = document.createElement("div");
+  遮.className = "遮罩";
+  遮.innerHTML = `<div class="弹窗"><h3>自定义左栏</h3><div class="弱">勾选要显示的分页，拖动排顺序。「对话」不能关。</div>
+    <div id="拖列表">${分页们.map((p, i) => `<div class="可拖" draggable="true" data-i="${i}"><span class="把">⠿</span>${p.名}
+      <input type="checkbox" ${p.显 ? "checked" : ""} ${p.名 === "对话" ? "disabled" : ""}></div>`).join("")}</div>
+    <div class="弱" style="margin-top:10px">以后还能加：作品、截图库、记事…</div>
+    <div class="底"><button class="小钮" id="取消">取消</button><button class="小钮 主" id="好">好</button></div></div>`;
+  document.body.appendChild(遮);
+  let 拖 = null;
+  遮.querySelectorAll(".可拖").forEach((el) => {
+    el.ondragstart = () => { 拖 = el; el.classList.add("拖中"); };
+    el.ondragend = () => el.classList.remove("拖中");
+    el.ondragover = (e) => { e.preventDefault(); const 表 = $("拖列表"); if (拖 && 拖 !== el) 表.insertBefore(拖, el.getBoundingClientRect().top + el.offsetHeight / 2 > e.clientY ? el : el.nextSibling); };
+  });
+  $("取消").onclick = () => 遮.remove();
+  $("好").onclick = () => {
+    分页们 = [...遮.querySelectorAll(".可拖")].map((el) => ({ 名: 分页们[+el.dataset.i].名, 显: el.querySelector("input").checked }));
+    if (!分页们.find((p) => p.名 === 当前分页)?.显) 当前分页 = "对话";
+    遮.remove(); 画分页(); 画页区();
+  };
+}
+
+/* ================= 任务条（换任务 = 换一整组标签） ================= */
+function 画任务条() {
+  const t = 任务();
+  $("任务条").innerHTML = `<span class="点 ${t.在跑 ? "" : "闲"}"></span><span class="名">${转义(t.名)}</span>
+    <span class="弱">${t.标签.length} 个标签 · ${t.截图} 张截图 ▾</span>`;
+  $("任务条").onclick = (e) => {
+    if ($("任务条").querySelector(".下拉")) return $("任务条").querySelector(".下拉").remove();
+    const 拉 = document.createElement("div");
+    拉.className = "下拉";
+    拉.innerHTML = 任务们.map((x) => `<div class="项" data-id="${x.id}"><span class="点 ${x.在跑 ? "" : "闲"}"></span>${转义(x.名)}<span class="弱">${x.标签.length} 个标签</span></div>`).join("")
+      + `<div class="项" data-新="1" style="color:var(--强调)">＋ 新任务（选模板）</div>`;
+    $("任务条").appendChild(拉);
+    拉.onclick = (ev) => {
+      ev.stopPropagation();
+      const 项 = ev.target.closest(".项"); if (!项) return;
+      拉.remove();
+      if (项.dataset.新) { 当前分页 = "任务"; 画分页(); 画页区(); return; }
+      换任务(项.dataset.id);
+    };
+  };
+}
+function 换任务(id) {
+  当前任务 = id;
+  当前标签 = 任务().标签[0]?.id ?? 固定们[0].id;
+  画任务条(); 画标签(); 画网页();
+  if (当前分页 === "任务") 画页区();
+}
+
+/* ================= 页区 ================= */
+function 画页区() {
+  const 区 = $("页区");
+  if (当前分页 === "对话") return 画对话(区);
+  if (当前分页 === "收藏") return 画收藏(区);
+  if (当前分页 === "任务") return 画任务页(区);
+  if (当前分页 === "流程") return 画流程页(区);
+}
+
+let 消息们 = [
+  { 谁: "我", 字: "帮我把亚马逊上黑五毛衣的价格整理成表格" },
+  { 谁: "管家", 字: "好的，已经在右边打开了 Amazon 和 eBay。翻到想要的位置后点 <b>📷 截图</b>，截图会自动识别成文字发到这里；也可以点下面的流程按钮一步到位。" },
+];
+function 画对话(区) {
+  区.innerHTML = `<div class="消息区" id="消息区"></div>
+    <div class="输入区"><div class="附件行" id="附件行"></div>
+      <div class="输入框"><textarea id="文字框" placeholder="和管家说话… 截图会自动出现在这里，可以再补一句要求"></textarea><button class="发送" id="发送">发送</button></div>
+      <div class="快捷" id="快捷"></div></div>`;
+  $("消息区").innerHTML = 消息们.map(消息HTML).join("");
+  $("消息区").scrollTop = 1e6;
+  画快捷();
+  $("发送").onclick = () => 发送();
+  $("文字框").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); 发送(); } };
+  绑看字();
+}
+function 画快捷() {
+  if (!$("快捷")) return;
+  $("快捷").innerHTML = 流程们.filter((f) => f.快捷).map((f) => `<button data-流="${转义(f.名)}" title="${转义(f.步.join(" → "))}">${转义(f.名)}</button>`).join("")
+    + `<button class="编辑" id="编辑快捷" title="到「流程」页里加、改、删">＋ 自定义</button>`;
+  $("快捷").querySelectorAll("[data-流]").forEach((b) => b.onclick = () => 跑流程(流程们.find((f) => f.名 === b.dataset.流)));
+  $("编辑快捷").onclick = () => { 分页们.find((p) => p.名 === "流程").显 = true; 当前分页 = "流程"; 画分页(); 画页区(); };
+}
+function 消息HTML(m) {
+  if (m.谁 === "管家") return `<div class="消息"><div class="头像">管</div><div class="气泡">${m.字}</div></div>`;
+  return `<div class="消息 用户">${(m.图 || []).join("")}${m.字 ? `<div class="气泡">${转义(m.字)}</div>` : ""}</div>`;
+}
+function 加消息(m) {
+  消息们.push(m);
+  if ($("消息区")) { $("消息区").insertAdjacentHTML("beforeend", 消息HTML(m)); $("消息区").scrollTop = 1e6; 绑看字(); }
+}
+function 绑看字() {
+  document.querySelectorAll(".看字").forEach((b) => b.onclick = () => {
+    const 字 = b.closest(".信息").querySelector(".识别文字"); 字.classList.toggle("开");
+    b.textContent = 字.classList.contains("开") ? "收起文字" : "看识别文字";
+  });
+}
+
+/* 收藏页 */
+function 画收藏(区) {
+  const 开着 = new Set(所有标签().map((t) => t.网址));
+  区.innerHTML = `<div class="滚">
+    <div class="小标题">固定标签（所有任务都有，关不掉）<button class="加" id="钉当前">＋ 把当前页固定</button></div>
+    <div class="固定格">${固定们.map((p) => `<div class="固定" data-钉="${p.id}"><span class="标" style="background:${p.色}">${p.字}</span>${p.名}<span class="开着"></span></div>`).join("")}</div>
+    <div class="小标题">收藏夹<button class="加">＋ 新文件夹</button></div>
+    ${收藏夹.map((夹, i) => `<div class="夹"><div class="夹头" data-夹="${i}">${夹.开 ? "▾" : "▸"} 📁 ${夹.名}<span class="弱">${夹.项.length} 个</span>
+      <button class="小钮" data-全开="${i}" title="把这个文件夹里的网页都开成标签">全部打开</button></div>
+      ${夹.开 ? 夹.项.map((s, j) => `<div class="书签" data-夹="${i}" data-项="${j}"><span class="小图标" style="background:${s.色}"></span>${s.名}
+        ${开着.has(s.网址) ? '<span class="管家在用" style="background:var(--侧);color:var(--成功)">已开</span>' : ""}<span class="网">${s.网址.replace("https://", "")}</span></div>`).join("") : ""}</div>`).join("")}
+    <div class="说明框">点收藏时，如果这个网页已经开着，就直接切过去，<b>不会重复开</b>。<br>地址栏右边的 ☆ 可以把当前页加进收藏。</div></div>`;
+  区.querySelectorAll("[data-钉]").forEach((el) => el.onclick = () => { 当前标签 = el.dataset.钉; 画标签(); 画网页(); });
+  区.querySelectorAll(".夹头").forEach((el) => el.onclick = (e) => {
+    if (e.target.dataset.全开) { 收藏夹[+e.target.dataset.全开].项.forEach((s) => 打开收藏(s, false)); 画收藏(区); return; }
+    收藏夹[+el.dataset.夹].开 = !收藏夹[+el.dataset.夹].开; 画收藏(区);
+  });
+  区.querySelectorAll(".书签").forEach((el) => el.onclick = () => { 打开收藏(收藏夹[+el.dataset.夹].项[+el.dataset.项]); 画收藏(区); });
+  $("钉当前").onclick = () => {
+    const t = 任务().标签.find((x) => x.id === 当前标签); if (!t) return;
+    任务().标签 = 任务().标签.filter((x) => x !== t);
+    固定们.push({ id: "p" + 下个id++, 名: t.名.slice(0, 4), 字: t.名[0], 色: t.色, 网址: t.网址, 页: t.页 });
+    当前标签 = 固定们.at(-1).id; 画标签(); 画网页(); 画收藏(区); 画任务条();
+  };
+}
+function 打开收藏(s, 切过去 = true) {
+  const 已有 = 所有标签().find((t) => t.网址 === s.网址);
+  if (已有) { if (切过去) 当前标签 = 已有.id; }
+  else { const t = { id: 下个id++, 名: s.名, 网址: s.网址, 色: s.色, 页: s.页() }; 任务().标签.push(t); if (切过去) 当前标签 = t.id; }
+  画标签(); 画网页(); 画任务条();
+}
+
+/* 任务页 */
+function 画任务页(区) {
+  区.innerHTML = `<div class="滚">
+    <div class="小标题">进行中</div>
+    ${任务们.map((t) => `<div class="任务项 ${t.id === 当前任务 ? "当前" : ""}" data-id="${t.id}">
+      <div class="头"><span class="点 ${t.在跑 ? "" : "闲"}"></span>${转义(t.名)}<span class="弱">${t.截图} 张截图</span></div>
+      <div class="标签串">${t.标签.map((x) => `<span><i class="小图标" style="background:${x.色}"></i>${转义(x.名.slice(0, 12))}</span>`).join("")}</div>
+      <div class="弱">流程：${t.流程} · 切到这个任务，右边换成它的标签</div></div>`).join("")}
+    <div class="小标题">新任务模板<button class="加">＋ 把当前任务存成模板</button></div>
+    ${模板们.map((m) => `<div class="模板" data-模="${m.名}">＋ ${m.名}<span class="弱">${m.说}</span></div>`).join("")}
+    <div class="说明框">每个任务记住自己开过的标签。做完一个任务点「完成」，它的标签一起收起来，右边就清爽了。</div></div>`;
+  区.querySelectorAll(".任务项").forEach((el) => el.onclick = () => 换任务(el.dataset.id));
+  区.querySelectorAll(".模板").forEach((el) => el.onclick = () => {
+    const 名 = el.dataset.模;
+    const 标签 = 名 === "比价搬砖" ? 收藏夹[0].项.map((s) => ({ id: 下个id++, 名: s.名, 网址: s.网址, 色: s.色, 页: s.页() })) : [{ id: 下个id++, 名: "新标签页", 网址: "", 色: "#bbb", 页: 页面库.空白() }];
+    任务们.push({ id: "t" + 下个id++, 名: 名 === "空白任务" ? "新任务" : 名 + "（新）", 在跑: true, 截图: 0, 流程: 名, 标签 });
+    换任务(任务们.at(-1).id); 画页区();
+  });
+}
+
+/* 流程页 */
+let 开积木盒 = -1;
+function 画流程页(区) {
+  区.innerHTML = `<div class="滚">
+    <div class="小标题">我的流程<button class="加" id="新流程">＋ 新流程</button></div>
+    ${流程们.map((f, i) => `<div class="流程项">
+      <div class="头">${转义(f.名)}<label><input type="checkbox" data-快="${i}" ${f.快捷 ? "checked" : ""}>快捷按钮</label></div>
+      <div class="步骤串">${f.步.map((s, j) => `<span class="积木">${转义(s)}<button class="叉" data-删="${i},${j}" title="去掉这一步">×</button></span>`).join('<span class="箭">→</span>')}
+        <span class="箭">→</span><button class="加积木" data-加="${i}">＋ 加一步</button></div>
+      ${开积木盒 === i ? `<div class="积木盒">${积木箱.map((k) => `<button data-放="${转义(k)}">${转义(k)}</button>`).join("")}</div>` : ""}</div>`).join("")}
+    <div class="说明框">流程就是把积木排成一串。勾了「快捷按钮」的会出现在对话框下面，点一下按顺序跑完。<br>以后还能「录制」：你在浏览器里亲手做一遍，管家记成流程。</div></div>`;
+  区.querySelectorAll("[data-快]").forEach((c) => c.onchange = () => { 流程们[+c.dataset.快].快捷 = c.checked; });
+  区.querySelectorAll("[data-删]").forEach((b) => b.onclick = () => { const [i, j] = b.dataset.删.split(",").map(Number); 流程们[i].步.splice(j, 1); 画流程页(区); });
+  区.querySelectorAll("[data-加]").forEach((b) => b.onclick = () => { 开积木盒 = 开积木盒 === +b.dataset.加 ? -1 : +b.dataset.加; 画流程页(区); });
+  区.querySelectorAll("[data-放]").forEach((b) => b.onclick = () => { 流程们[开积木盒].步.push(b.dataset.放); 画流程页(区); });
+  $("新流程").onclick = () => { 流程们.push({ 名: "新流程 " + (流程们.length + 1), 快捷: true, 步: [] }); 开积木盒 = 流程们.length - 1; 画流程页(区); };
+}
+
+/* ================= 右：标签栏 ================= */
+const 标签上限 = 6;
+function 画标签() {
+  const t = 任务();
+  $("标签栏").innerHTML =
+    固定们.map((p) => `<div class="标签 钉 ${p.id === 当前标签 ? "当前" : ""}" data-id="${p.id}" title="${p.名}（固定标签）">
+      <span class="小图标" style="background:${p.色};color:#fff;font-size:9px;display:grid;place-items:center;width:16px;height:16px">${p.字}</span></div>`).join("")
+    + `<span class="钉分隔"></span>`
+    + `<span class="任务标" id="任务标" title="这些标签属于任务「${转义(t.名)}」，换任务就换一组">▤ <span>${转义(t.名)}</span></span>`
+    + t.标签.map((x) => `<div class="标签 ${x.id === 当前标签 ? "当前" : ""}" data-id="${x.id}" title="${转义(x.名)}">
+      <span class="小图标" style="background:${x.色}"></span><span class="名">${转义(x.名)}</span>
+      ${x.管家 ? '<span class="管家在用" title="管家正在用这个标签页">管家</span>' : ""}
+      <button class="叉" data-关="${x.id}" title="关闭">×</button></div>`).join("")
+    + `<button class="栏钮" id="新标签" title="新标签页">＋</button><span class="空"></span>
+       <button class="栏钮" id="全部钮" title="全部标签：搜索、整理">⋯ ${所有标签().length}</button>`;
+  $("标签栏").querySelectorAll(".标签").forEach((el) => el.onclick = (e) => {
+    if (e.target.dataset.关) return 关标签(+e.target.dataset.关);
+    当前标签 = isNaN(+el.dataset.id) ? el.dataset.id : +el.dataset.id; 画标签(); 画网页();
+  });
+  $("任务标").onclick = () => { 当前分页 = "任务"; 画分页(); 画页区(); };
+  $("新标签").onclick = () => { const x = { id: 下个id++, 名: "新标签页", 网址: "", 色: "#bbb", 页: 页面库.空白() }; t.标签.push(x); 当前标签 = x.id; 画标签(); 画网页(); 画任务条(); $("地址").focus(); };
+  $("全部钮").onclick = (e) => { e.stopPropagation(); 开全部菜单(); };
+  画提示条();
+}
+function 画提示条() {
+  const 多 = 任务().标签.length > 标签上限;
+  $("提示条位").innerHTML = 多 ? `<div class="提示条">这个任务开了 ${任务().标签.length} 个标签，有点多了。
+    <button class="小钮" id="关管家开的">关掉管家开的</button><button class="小钮" id="只留当前">只留当前这个</button></div>` : "";
+  if (多) {
+    $("关管家开的").onclick = () => 整理("管家");
+    $("只留当前").onclick = () => 整理("其他");
+  }
+}
+function 整理(方式) {
+  const t = 任务();
+  if (方式 === "管家") t.标签 = t.标签.filter((x) => !x.管家开 || x.id === 当前标签);
+  if (方式 === "其他") t.标签 = t.标签.filter((x) => x.id === 当前标签);
+  document.querySelector(".全部菜单")?.remove();
+  画标签(); 画网页(); 画任务条();
+}
+function 关标签(id) {
+  const t = 任务(), i = t.标签.findIndex((x) => x.id === id);
+  t.标签.splice(i, 1);
+  if (当前标签 === id) 当前标签 = (t.标签[Math.max(0, i - 1)] || 固定们[0]).id;
+  画标签(); 画网页(); 画任务条();
+}
+function 开全部菜单() {
+  document.querySelector(".全部菜单")?.remove();
+  const 菜 = document.createElement("div");
+  菜.className = "全部菜单";
+  const 画 = (词 = "") => {
+    const 合 = (x) => !词 || x.名.toLowerCase().includes(词) || x.网址.includes(词);
+    菜.querySelector(".列表").innerHTML =
+      `<div class="组">固定</div>` + 固定们.filter(合).map((x) => 项(x, "")).join("")
+      + 任务们.map((t) => `<div class="组">任务：${转义(t.名)}</div>` + t.标签.filter(合).map((x) => 项(x, t.id)).join("")).join("");
+    菜.querySelectorAll(".项").forEach((el) => el.onclick = () => {
+      if (el.dataset.任务 && el.dataset.任务 !== 当前任务) 换任务(el.dataset.任务);
+      当前标签 = isNaN(+el.dataset.id) ? el.dataset.id : +el.dataset.id; 画标签(); 画网页(); 菜.remove();
+    });
+  };
+  const 项 = (x, 任务id) => `<div class="项" data-id="${x.id}" data-任务="${任务id}"><span class="小图标" style="background:${x.色}"></span><span class="名">${转义(x.名)}</span>${x.管家 ? '<span class="管家在用">管家</span>' : ""}</div>`;
+  菜.innerHTML = `<input placeholder="搜索标签（名字或网址）"><div class="列表"></div>
+    <div class="底"><button class="小钮" data-理="管家">关掉管家开的</button><button class="小钮" data-理="其他">只留当前</button><button class="小钮">收起其他任务</button></div>`;
+  $("标签栏").appendChild(菜);
+  画();
+  菜.querySelector("input").oninput = (e) => 画(e.target.value.trim().toLowerCase());
+  菜.querySelector("input").focus();
+  菜.onclick = (e) => { e.stopPropagation(); if (e.target.dataset.理) 整理(e.target.dataset.理); };
+}
+document.addEventListener("click", () => { document.querySelector(".全部菜单")?.remove(); $("截图菜单").hidden = true; });
+
+function 画网页() {
+  const t = 所有标签().find((x) => x.id === 当前标签) || 所有标签()[0];
+  当前标签 = t.id;
+  $("画面").querySelectorAll(".页").forEach((p) => p.remove());
+  const 页 = document.createElement("div"); 页.className = "页"; 页.innerHTML = t.页;
+  $("画面").prepend(页);
+  $("地址").value = t.网址;
+  const 收了 = 收藏夹.some((夹) => 夹.项.some((s) => s.网址 === t.网址)) || 固定们.some((p) => p.网址 === t.网址);
+  $("星").textContent = 收了 ? "★" : "☆"; $("星").classList.toggle("亮", 收了);
+}
+$("地址").onkeydown = (e) => {
+  if (e.key !== "Enter") return;
+  const t = 所有标签().find((x) => x.id === 当前标签), v = $("地址").value.trim(); if (!v || !t) return;
+  t.网址 = v.includes(".") ? (v.startsWith("http") ? v : "https://" + v) : "https://www.bing.com/search?q=" + encodeURIComponent(v);
+  t.名 = v; t.色 = "#00a4ef"; t.页 = 页面库.文章(); 画标签(); 画网页();
+};
+$("星").onclick = () => {
+  const t = 所有标签().find((x) => x.id === 当前标签);
+  if (!t || $("星").textContent === "★") return;
+  收藏夹[1].项.push({ 名: t.名.slice(0, 14), 网址: t.网址, 色: t.色, 页: () => t.页 });
+  画网页(); if (当前分页 === "收藏") 画页区();
+};
+
+/* ================= 截图 ================= */
+const 识别样例 = "男士圆领羊毛毛衣 黑色  $29.99  原价 $45.00\n女士V领针织开衫  $24.49  原价 $39.99\n高领粗针毛衣 酒红  $32.90  原价 $52.00\n羊绒混纺圆领衫  $58.00  原价 $89.00\n……";
+function 截(方式, 区) {
+  $("截图菜单").hidden = true;
+  const t = 所有标签().find((x) => x.id === 当前标签);
+  if (当前分页 !== "对话") { 当前分页 = "对话"; 画分页(); 画页区(); }  // 截图总是回到对话
+  const 框 = $("画面").getBoundingClientRect();
+  $("闪").classList.remove("动"); void $("闪").offsetWidth; $("闪").classList.add("动");
+  const 起 = 区 ? { left: 框.left + 区.x, top: 框.top + 区.y, width: 区.w, height: 区.h } : { left: 框.left + 20, top: 框.top + 20, width: 框.width - 40, height: 框.height - 40 };
+  const 飞 = document.createElement("div"); 飞.className = "飞";
+  Object.assign(飞.style, { left: 起.left + "px", top: 起.top + "px", width: 起.width + "px", height: 起.height + "px" });
+  document.body.appendChild(飞);
+  const 终 = $("附件行").getBoundingClientRect();
+  requestAnimationFrame(() => Object.assign(飞.style, { left: 终.left + "px", top: 终.top + "px", width: "46px", height: "30px", opacity: ".3" }));
+  setTimeout(() => { 飞.remove(); 加附件(t, 方式); }, 460);
+}
+function 加附件(t, 方式) {
+  截图数++; 任务().截图++; 画任务条();
+  const 附 = document.createElement("div"); 附.className = "附件";
+  附.innerHTML = `<div class="图"><div style="transform:scale(.05);transform-origin:0 0;width:2000%">${t.页}</div></div>
+    <span>截图${截图数} · ${方式}</span><span class="弱 识别中"><span class="转圈"></span> 识别文字…</span><button class="叉" title="去掉">×</button>`;
+  附.数据 = { t, 方式, 名: "截图" + 截图数 };
+  附.querySelector(".叉").onclick = () => 附.remove();
+  $("附件行").appendChild(附);
+  setTimeout(() => { const s = 附.querySelector(".识别中"); if (s) s.textContent = `✓ ${方式 === "整页" ? 612 : 318} 字`; }, 1200);
+  $("文字框").focus();
+}
+function 截图卡(a) {
+  return `<div class="截图卡"><div class="缩略"><div style="transform:scale(.22);transform-origin:0 0;width:455%;pointer-events:none">${a.t.页}</div></div>
+    <div class="信息"><div><b>${a.名}</b> <span class="弱">· ${a.方式}</span></div><div class="来源">${转义(a.t.网址)}</div>
+    <div class="识别文字">${识别样例.replace(/\n/g, "<br>")}</div>
+    <div class="按钮行"><button class="小钮 看字">看识别文字</button><button class="小钮">看大图</button></div></div></div>`;
+}
+function 发送(文字) {
+  const 附们 = [...$("附件行").children];
+  文字 = (文字 ?? $("文字框").value).trim();
+  if (!文字 && !附们.length) return;
+  加消息({ 谁: "我", 字: 文字, 图: 附们.map((a) => 截图卡(a.数据)) });
+  $("附件行").innerHTML = ""; $("文字框").value = "";
+  setTimeout(() => 加消息({ 谁: "管家", 字: 附们.length ? 表格回答() : "（样品里的回答是写死的）" }), 700);
+}
+function 表格回答() {
+  return `整理好了：<table class="表" style="margin-top:6px"><tr><th>商品</th><th>折后</th><th>原价</th></tr>
+    <tr><td>男士圆领羊毛毛衣</td><td>$29.99</td><td>$45.00</td></tr><tr><td>女士V领开衫</td><td>$24.49</td><td>$39.99</td></tr>
+    <tr><td>高领粗针毛衣</td><td>$32.90</td><td>$52.00</td></tr></table><span class="弱">（样品里的回答是写死的）</span>`;
+}
+function 跑流程(f) {
+  const 附们 = [...$("附件行").children];
+  加消息({ 谁: "我", 字: `▶ ${f.名}`, 图: 附们.map((a) => 截图卡(a.数据)) });
+  $("附件行").innerHTML = "";
+  const id = "进" + Date.now();
+  加消息({ 谁: "管家", 字: `<div class="流程卡"><b>正在跑流程「${转义(f.名)}」</b><div class="步骤进度" id="${id}">${f.步.map((s) => `<div class="步">○ ${转义(s)}</div>`).join("")}</div></div>` });
+  const 步们 = () => document.querySelectorAll(`#${id} .步`);
+  f.步.forEach((s, i) => setTimeout(() => {
+    步们().forEach((el, k) => { el.className = "步 " + (k < i ? "好" : k === i ? "在" : ""); el.textContent = (k < i ? "✓ " : k === i ? "◉ " : "○ ") + f.步[k]; });
+    if (s.startsWith("截")) { $("闪").classList.remove("动"); void $("闪").offsetWidth; $("闪").classList.add("动"); 任务().截图++; 画任务条(); }
+  }, 500 + i * 650));
+  setTimeout(() => {
+    步们().forEach((el, k) => { el.className = "步 好"; el.textContent = "✓ " + f.步[k]; });
+    加消息({ 谁: "管家", 字: f.步.includes("整理成表格") ? 表格回答() : f.步.includes("翻译成中文") ? "翻译好了：<br>男士圆领羊毛毛衣，黑色，黑五特价 29.99 美元（原价 45 美元）……<br><span class='弱'>（样品里的回答是写死的）</span>" : "已存成文档：<b>工作区/搬砖/亚马逊毛衣价格整理.md</b><br><span class='弱'>（样品）</span>" });
+  }, 600 + f.步.length * 650);
+}
+
+$("截图钮").onclick = (e) => { e.stopPropagation(); 截("这一屏"); };
+$("截图箭").onclick = (e) => { e.stopPropagation(); $("截图菜单").hidden = !$("截图菜单").hidden; };
+$("截图菜单").querySelectorAll("[data-截]").forEach((b) => b.onclick = (e) => {
+  e.stopPropagation();
+  if (b.dataset.截 === "框选") return 开框选();
+  截(b.dataset.截);
+});
+function 开框选() {
+  $("截图菜单").hidden = true;
+  const 层 = document.createElement("div"); 层.className = "框选层";
+  层.innerHTML = `<div class="提示">拖动鼠标框选要截的区域，Esc 取消</div>`;
+  $("画面").appendChild(层);
+  let 起点 = null, 框 = null;
+  层.onmousedown = (e) => { const r = 层.getBoundingClientRect(); 起点 = { x: e.clientX - r.left, y: e.clientY - r.top }; 框 = document.createElement("div"); 框.className = "框"; 层.appendChild(框); };
+  层.onmousemove = (e) => {
+    if (!起点) return;
+    const r = 层.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    Object.assign(框.style, { left: Math.min(x, 起点.x) + "px", top: Math.min(y, 起点.y) + "px", width: Math.abs(x - 起点.x) + "px", height: Math.abs(y - 起点.y) + "px" });
+  };
+  层.onmouseup = () => { if (!框) return; const 区 = { x: 框.offsetLeft, y: 框.offsetTop, w: 框.offsetWidth, h: 框.offsetHeight }; 层.remove(); if (区.w > 10 && 区.h > 10) 截("框选", 区); };
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") document.querySelector(".框选层")?.remove();
+  if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); 截("这一屏"); }
+  if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "a") { e.preventDefault(); 开框选(); }
+});
+
+$("拖把").onmousedown = (e) => {
+  e.preventDefault();
+  const 移 = (ev) => $("整体").style.setProperty("--左宽", Math.min(640, Math.max(300, ev.clientX - 64)) + "px");
+  const 放 = () => { removeEventListener("mousemove", 移); removeEventListener("mouseup", 放); };
+  addEventListener("mousemove", 移); addEventListener("mouseup", 放);
+};
+
+// 让「管家开的」标签多几个，方便试整理
+任务们[0].标签.push(...[["管家开的：Walmart 毛衣", "#0071ce"], ["管家开的：Target 毛衣", "#cc0000"], ["管家开的：Zara 针织", "#111"], ["管家开的：Uniqlo 毛衣", "#e60012"]]
+  .map(([名, 色]) => ({ id: 下个id++, 名, 网址: "https://shop.example.com/" + 下个id, 色, 页: 页面库.商品(名.slice(5, 11), 色), 管家开: true })));
+
+画分页(); 画任务条(); 画页区(); 画标签(); 画网页();
+</script>
+</body>
+</html>

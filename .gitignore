@@ -6,3 +6,17 @@ __pycache__/
 测试/*.png
 测试/*.wav
 测试/结果-*.txt
+
+# Electron 外壳的依赖（npm install 装回来）
+桌面壳/node_modules/
+
+# 本机编辑器配置、凭据和模型文件
+.claude/
+.obsidian/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.gguf
+*.safetensors

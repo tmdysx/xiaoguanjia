@@ -5,6 +5,7 @@
 import asyncio
 import base64
 import binascii
+import io
 import json
 import os
 import re
@@ -34,6 +35,7 @@ from .记忆 import 记忆库
 
 记忆 = 记忆库()
 人格模块.初始化(记忆)
+模型.记用量 = 记忆.记用量  # 每调用一次模型记一笔 token 用量，「用量」模块里看
 端口 = 读设置()["端口"]
 本机来源 = {f"http://127.0.0.1:{端口}", f"http://localhost:{端口}"}
 本机主机 = {f"127.0.0.1:{端口}", f"localhost:{端口}"}
@@ -253,6 +255,63 @@ def _显存() -> dict | None:
         return None
 
 
+# ---------- 用量 ----------
+def _零点(年: int, 月: int, 日: int) -> float:
+    return time.mktime((年, 月, 日, 0, 0, 0, 0, 0, -1))
+
+
+def _日期(串: str) -> tuple[int, int, int]:
+    try:
+        年, 月, 日 = (int(x) for x in 串.split("-"))
+        time.mktime((年, 月, 日, 0, 0, 0, 0, 0, -1))
+        return 年, 月, 日
+    except (ValueError, OverflowError) as 错误:
+        raise HTTPException(400, "日期格式应该是 2026-12-01") from 错误
+
+
+@app.get("/api/usage")
+async def 用量总览(范围: str = "过去一年"):
+    """热力图用：范围 = 过去一年 或 某一年（2026）。日期都按本机时间。"""
+    现在 = time.localtime()
+    明天 = _零点(现在.tm_year, 现在.tm_mon, 现在.tm_mday + 1)
+    if 范围 == "过去一年":
+        开始, 结束 = 明天 - 365 * 86400, 明天
+        开始 = _零点(*time.localtime(开始 + 43200)[:3])  # 夏令时之类的偏差对齐到零点
+    else:
+        if not 范围.isdigit():
+            raise HTTPException(400, "范围应该是「过去一年」或年份")
+        开始, 结束 = _零点(int(范围), 1, 1), _零点(int(范围) + 1, 1, 1)
+    今天 = _零点(现在.tm_year, 现在.tm_mon, 现在.tm_mday)
+    return {
+        "范围": 范围, "开始": time.strftime("%Y-%m-%d", time.localtime(开始)),
+        "结束": time.strftime("%Y-%m-%d", time.localtime(结束 - 1)),
+        "今天": time.strftime("%Y-%m-%d", 现在),
+        "年份": 记忆.用量年份(), "每天": 记忆.每天用量(开始, 结束), "合计": 记忆.用量合计(开始, 结束),
+        "每月": 记忆.分段用量(开始, 结束, "%Y-%m"), "每年": 记忆.分段用量(0, 明天, "%Y"),
+        "概览": {"今天": 记忆.用量合计(今天, 明天), "近7天": 记忆.用量合计(今天 - 6 * 86400, 明天),
+                "本月": 记忆.用量合计(_零点(现在.tm_year, 现在.tm_mon, 1), 明天),
+                "今年": 记忆.用量合计(_零点(现在.tm_year, 1, 1), 明天), "全部": 记忆.用量合计(0, 明天)},
+    }
+
+
+@app.get("/api/usage/detail")
+async def 用量明细(日: str, 粒度: str = "日"):
+    """日 = 那一天（按小时）；月 = 日所在的月（按天）；年 = 日所在的年（按月）。"""
+    年, 月, 号 = _日期(日)
+    if 粒度 == "年":
+        明细 = 记忆.区间用量(_零点(年, 1, 1), _零点(年 + 1, 1, 1), "%Y-%m", 要调用=False)
+    elif 粒度 == "月":
+        明细 = 记忆.区间用量(_零点(年, 月, 1), _零点(年, 月 + 1, 1), "%Y-%m-%d", 要调用=False)
+    else:
+        明细 = 记忆.区间用量(_零点(年, 月, 号), _零点(年, 月, 号 + 1), "%H")
+    名字 = {p["id"]: (p["名字"], p["颜色"]) for p in 记忆.人格列表()}
+    for 项 in 明细["按人格"]:
+        项["名字"], 项["颜色"] = 名字.get(项["键"], ("（没有人格）" if 项["键"] is None else "已删除的人格", ""))
+    for 项 in 明细["调用"]:
+        项["人格"] = 名字.get(项["人格id"], ("", ""))[0]
+    return 明细
+
+
 @app.get("/api/status")
 async def 状态():
     设置 = 读设置()
@@ -288,10 +347,90 @@ def _存图片(数据网址: str) -> str | None:
     return 名
 
 
+class 截图资料(BaseModel):
+    图: str                  # data:image/png;base64,...
+    网址: str = ""
+    标题: str = ""
+    方式: str = "这一屏"
+    对话id: int | None = None
+
+
+def _解图(数据网址: str) -> tuple[str, bytes]:
+    """data:image/...;base64,... → (类型, 字节)；不对就 400。"""
+    try:
+        头, 数据 = 数据网址.split(",", 1)
+        类型 = 头.removeprefix("data:").split(";")[0]
+        原始 = base64.b64decode(数据, validate=True)
+    except (ValueError, binascii.Error):
+        raise HTTPException(400, "截图数据不对") from None
+    if 类型 not in 允许的图片 or len(原始) > 40 * 1024 * 1024:
+        raise HTTPException(400, "截图格式不对或太大")
+    return 类型, 原始
+
+
+def _截图目录(对话id: int | None, 子目录: str) -> Path:
+    """有任务就放 任务文件夹/子目录；还没有任务就放 工作区/子目录/日期。"""
+    任务 = 记忆.对话任务(对话id) if 对话id else None
+    if 任务 and Path(任务["文件夹"]).exists():
+        目录 = Path(任务["文件夹"]) / 子目录
+    else:
+        目录 = 工作区.根() / 子目录 / time.strftime("%Y-%m-%d")
+    目录.mkdir(parents=True, exist_ok=True)
+    return 目录
+
+
+@app.post("/api/screenshot")
+async def 收截图(资料: 截图资料):
+    """「工作」里点截图：图存进当前任务的 截图 文件夹，识别出文字，另存一份同名的文字文档（.md）。
+    界面把这份文档当作「附上的作品」发给管家 —— 管家读的是文字，不用自己看图。"""
+    类型, 原始 = _解图(资料.图)
+    目录 = _截图目录(资料.对话id, "截图")
+    名 = time.strftime("截图_%H%M%S")
+    图路径 = 工作区.不重名(目录 / f"{名}.{允许的图片[类型]}")
+    图路径.write_bytes(原始)
+    from 工具.看图 import _识别整图
+    try:
+        文字 = (await asyncio.to_thread(_识别整图, 图路径)).strip()
+    except Exception as 错误:  # noqa: BLE001  识别失败也保留截图
+        文字 = f"（识别文字失败：{str(错误).splitlines()[0][:100]}）"
+    文档 = 图路径.with_suffix(".md")
+    文档.write_text(
+        f"# {资料.标题.strip() or '网页截图'}\n\n- 来源：{资料.网址}\n- 时间：{time.strftime('%Y-%m-%d %H:%M:%S')}\n"
+        f"- 截法：{资料.方式}\n- 截图文件：{图路径.name}\n\n## 识别出的文字\n\n{文字 or '（没有识别到文字）'}\n",
+        encoding="utf-8")
+    return {"文档": str(文档), "图片": str(图路径), "名字": 文档.name, "字数": len(文字), "摘录": 文字[:300]}
+
+
+class 切商品资料(BaseModel):
+    段们: list[str]          # 一屏一屏的截图 data:image/jpeg;base64,...
+    页宽: float              # 截图时网页的宽度（CSS 像素），用来把卡片坐标换算成图片像素
+    卡片们: list[dict]       # [{段, x, y, w, h, 名字, 价格}]：在第 段 屏里的位置，CSS 像素
+    网址: str = ""
+    标题: str = ""
+    对话id: int | None = None
+
+
+@app.post("/api/products")
+async def 切商品(资料: 切商品资料):
+    """「工作 → 浏览器 → 截图 ▾ → 切商品」：每张商品卡片从它完整露出来的那一屏截图里裁出来，再写一份商品汇总表。"""
+    from PIL import Image
+
+    from 工具.切商品 import 切成小图
+    if not 资料.卡片们 or not 资料.段们 or 资料.页宽 <= 0:
+        raise HTTPException(400, "没有要切的商品")
+    用到 = {int(k.get("段", 0)) for k in 资料.卡片们}
+    图们 = {i: Image.open(io.BytesIO(_解图(资料.段们[i])[1])) for i in 用到 if 0 <= i < len(资料.段们)}
+    卡片们 = [k for k in 资料.卡片们[:300] if int(k.get("段", 0)) in 图们]
+    目录 = 工作区.不重名(_截图目录(资料.对话id, "商品") / time.strftime("商品_%H%M%S"))
+    结果 = await asyncio.to_thread(切成小图, 图们, 卡片们, 目录, {i: 图.width / 资料.页宽 for i, 图 in 图们.items()},
+                                 资料.网址, 资料.标题)
+    return {"汇总": 结果["汇总"], "名字": Path(结果["汇总"]).name, "个数": len(结果["小图们"]), "文件夹": str(目录)}
+
+
 def _附上作品(路径们: list, 图片: list) -> str:
     """把作品附进对话：图片直接给模型看；文字类文件把内容（前 4000 字）附在消息后面。"""
     说明们 = []
-    for 路径 in 路径们[:3]:
+    for 路径 in 路径们[:6]:
         try:
             p = 工作区.解析(str(路径))
         except PermissionError:

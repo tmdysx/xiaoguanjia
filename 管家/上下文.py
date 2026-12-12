@@ -198,7 +198,8 @@ async def 压缩(记忆, 对话id: int, 保留: int = 保留最近条数) -> dic
          "已经完成的事和产出的文件名、还没做完的事、重要的数字、名字、网址。不要编造原文里没有的内容。"},
     ]
     内容 = await 模型.一次对话(设置["ollama地址"], 设置["模型"], 提示,
-                             {"num_ctx": 设置["上下文"], "temperature": 0.2, "num_predict": 700})
+                             {"num_ctx": 设置["上下文"], "temperature": 0.2, "num_predict": 700},
+                             用量={"来源": "压缩摘要", "对话id": 对话id})
     内容 = 内容.strip()
     if not 内容:
         return None
